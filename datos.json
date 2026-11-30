@@ -1,0 +1,38 @@
+{
+  "glp_lista_soles_kg": 3.8468,
+  "tc_sunat_venta": 3.465,
+  "cmg_real_usd_mwh": 50.85,
+  "cmg_24h_usd": [
+    50.85,
+    50.85,
+    50.85,
+    50.85,
+    50.85,
+    50.85,
+    50.85,
+    50.85,
+    50.85,
+    50.85,
+    50.85,
+    50.85,
+    50.85,
+    50.85,
+    50.85,
+    50.85,
+    50.85,
+    50.85,
+    50.85,
+    50.85,
+    50.85,
+    50.85,
+    50.85,
+    50.85
+  ],
+  "barra": "PIURA OESTE 220",
+  "actualizado_peru": "30/11/2026 13:49 (Hora Perú)",
+  "estado_fuentes": {
+    "tc": "OK",
+    "glp": "Respaldo (No /Root object! - Is this really a PDF?)",
+    "coes": "Respaldo (No se encontró CMgBarra.csv del día en el COES.)"
+  }
+}
