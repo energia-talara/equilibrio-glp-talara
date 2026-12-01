@@ -29,10 +29,10 @@
     65.87
   ],
   "barra": "PIURA OESTE 220",
-  "actualizado_peru": "30/11/2026 17:20 (Hora Perú)",
+  "actualizado_peru": "30/11/2026 19:56 (Hora Perú)",
   "estado_fuentes": {
     "tc": "OK",
     "glp": "Manual/Lista vigente (Petroperú bloquea descarga automática)",
-    "coes": "Manual (Tiempo Real Piura Oeste 220 - S/ 228.24/MWh)"
+    "coes": "Respaldo (COES no devolvió tabla Tiempo Real)"
   }
 }
