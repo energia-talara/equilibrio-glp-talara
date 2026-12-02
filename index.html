@@ -208,21 +208,21 @@
           </div>
         </div>
 
-        <!-- CMg Real COES -->
+        <!-- CMg Real COES en Soles (hasta 3000) -->
         <div>
           <div class="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
-            <label for="in-cmg">CMg Real COES (US$/MWh)</label>
+            <label for="in-cmg">CMg Real COES (S//MWh)</label>
             <div class="flex items-center gap-1">
-              <span class="text-slate-400">US$</span>
-              <input id="in-cmg" type="number" step="0.01" min="10" max="300" value="65.87"
+              <span class="text-slate-400">S/</span>
+              <input id="in-cmg" type="number" step="0.01" min="30" max="3000" value="228.24"
                 class="w-24 px-2 py-1 text-right border border-slate-300 rounded-md font-bold text-blue-700" />
             </div>
           </div>
-          <input id="rng-cmg" type="range" min="10" max="300" step="0.5" value="65.87" class="w-full accent-blue-600" />
+          <input id="rng-cmg" type="range" min="30" max="3000" step="5" value="228.24" class="w-full accent-blue-600" />
           <div class="flex justify-between text-[11px] text-slate-400 mt-0.5">
-            <span>US$ 10</span>
-            <span id="lbl-cmg-soles" class="text-blue-700 font-semibold">Equivalente: S/ 228.24 / MWh</span>
-            <span>US$ 300</span>
+            <span>S/ 30</span>
+            <span id="lbl-cmg-usd" class="text-blue-700 font-semibold">Equivalente: US$ 65.87 / MWh</span>
+            <span>S/ 3,000</span>
           </div>
         </div>
 
@@ -276,7 +276,7 @@
       tc: 3.465,
       api: 130,
       hr: 5.0,
-      cmg: 65.87,
+      cmgSoles: 228.24,
       mwh: 25.0,
       barra: "PIURA OESTE 220",
       actualizado: "Manual"
@@ -289,7 +289,7 @@
       tc: document.getElementById("in-tc"), rngTc: document.getElementById("rng-tc"),
       api: document.getElementById("in-api"), rngApi: document.getElementById("rng-api"),
       hr: document.getElementById("in-hr"), rngHr: document.getElementById("rng-hr"),
-      cmg: document.getElementById("in-cmg"), rngCmg: document.getElementById("rng-cmg"),
+      cmgSoles: document.getElementById("in-cmg"), rngCmgSoles: document.getElementById("rng-cmg"),
       mwh: document.getElementById("in-mwh"), rngMwh: document.getElementById("rng-mwh"),
     };
 
@@ -318,28 +318,30 @@
       const eqSoles = kgPorMwh * glpSinIgv;
       const eqUsd = eqSoles / state.tc;
 
-      const cmgSoles = state.cmg * state.tc;
-      const margenUsd = state.cmg - eqUsd;
-      const margenSoles = cmgSoles - eqSoles;
+      const cmgSoles = state.cmgSoles;
+      const cmgUsd = cmgSoles / state.tc;
 
-      const resUsd = margenUsd * state.mwh;
+      const margenSoles = cmgSoles - eqSoles;
+      const margenUsd = cmgUsd - eqUsd;
+
       const resSoles = margenSoles * state.mwh;
+      const resUsd = margenUsd * state.mwh;
       const glpMaxConIgv = (cmgSoles / kgPorMwh) * IGV;
       const consumoTm = (kgPorMwh * state.mwh) / 1000;
 
-      const rentable = margenUsd >= 0;
+      const rentable = margenSoles >= 0;
 
       // Etiquetas auxiliares
       document.getElementById("lbl-glp-sin-igv").textContent = `Sin IGV: S/ ${glpSinIgv.toFixed(4)}/kg`;
       document.getElementById("lbl-api-info").textContent = `105 (Más butano) · GE: ${ge.toFixed(4)} · PCI: ${pci.toFixed(2)} MJ/kg · 150 (Más propano)`;
-      document.getElementById("lbl-cmg-soles").textContent = `Equivalente: S/ ${cmgSoles.toFixed(2)} / MWh`;
+      document.getElementById("lbl-cmg-usd").textContent = `Equivalente: US$ ${cmgUsd.toFixed(2)} / MWh`;
       document.getElementById("lbl-consumo-glp").textContent = `Consumo: ${consumoTm.toFixed(2)} TM GLP`;
 
       // KPIs
       document.getElementById("kpi-eq-soles").textContent = `S/ ${eqSoles.toFixed(2)}`;
       document.getElementById("kpi-eq-usd").textContent = `por MWh · US$ ${eqUsd.toFixed(2)}/MWh`;
       document.getElementById("kpi-cmg-soles").textContent = `S/ ${cmgSoles.toFixed(2)}`;
-      document.getElementById("kpi-cmg-usd").textContent = `por MWh · US$ ${state.cmg.toFixed(2)}/MWh`;
+      document.getElementById("kpi-cmg-usd").textContent = `por MWh · US$ ${cmgUsd.toFixed(2)}/MWh`;
 
       const signo = rentable ? "+" : "-";
       const colorTexto = rentable ? "text-emerald-600" : "text-rose-600";
@@ -396,7 +398,7 @@
     function actualizarGrafico(kgPorMwh, cmgSoles, rentable) {
       const xs = [1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.0];
       const lineaEq = xs.map(x => ({ x, y: (x / IGV) * kgPorMwh }));
-      const maxY = Math.max(800, Math.ceil((cmgSoles + 150) / 100) * 100, Math.ceil((lineaEq[lineaEq.length - 1].y) / 100) * 100);
+      const maxY = Math.max(800, Math.ceil((cmgSoles + 200) / 200) * 200, Math.ceil((lineaEq[lineaEq.length - 1].y) / 200) * 200);
       const techo = xs.map(x => ({ x, y: maxY }));
 
       const puntoActual = [{ x: state.glp, y: cmgSoles }];
@@ -480,7 +482,7 @@
       els.tc.value = state.tc; els.rngTc.value = state.tc;
       els.api.value = state.api; els.rngApi.value = state.api;
       els.hr.value = state.hr; els.rngHr.value = state.hr;
-      els.cmg.value = state.cmg; els.rngCmg.value = state.cmg;
+      els.cmgSoles.value = state.cmgSoles; els.rngCmgSoles.value = state.cmgSoles;
       els.mwh.value = state.mwh; els.rngMwh.value = state.mwh;
     }
 
@@ -499,7 +501,7 @@
     enlazarPar(els.tc, els.rngTc, "tc");
     enlazarPar(els.api, els.rngApi, "api");
     enlazarPar(els.hr, els.rngHr, "hr");
-    enlazarPar(els.cmg, els.rngCmg, "cmg");
+    enlazarPar(els.cmgSoles, els.rngCmgSoles, "cmgSoles");
     enlazarPar(els.mwh, els.rngMwh, "mwh");
 
     document.querySelectorAll(".btn-hr").forEach(btn => {
@@ -549,7 +551,7 @@
       url.searchParams.set("tc", state.tc);
       url.searchParams.set("api", state.api);
       url.searchParams.set("hr", state.hr);
-      url.searchParams.set("cmg", state.cmg);
+      url.searchParams.set("cmg_s", state.cmgSoles);
       url.searchParams.set("mwh", state.mwh);
       await navigator.clipboard.writeText(url.toString());
       const btn = document.getElementById("btn-copiar-enlace");
@@ -565,7 +567,9 @@
           const d = await res.json();
           if (d.glp_lista_soles_kg) defaults.glp = d.glp_lista_soles_kg;
           if (d.tc_sunat_venta) defaults.tc = d.tc_sunat_venta;
-          if (d.cmg_real_usd_mwh) defaults.cmg = d.cmg_real_usd_mwh;
+          if (d.cmg_real_usd_mwh) {
+            defaults.cmgSoles = parseFloat((d.cmg_real_usd_mwh * defaults.tc).toFixed(2));
+          }
           if (d.barra) defaults.barra = d.barra;
           if (d.actualizado_peru) defaults.actualizado = d.actualizado_peru;
         }
@@ -575,12 +579,19 @@
 
       // Si vienen parámetros en la URL, tienen prioridad
       const params = new URLSearchParams(window.location.search);
-      ["glp", "tc", "api", "hr", "cmg", "mwh"].forEach(k => {
+      ["glp", "tc", "api", "hr", "mwh"].forEach(k => {
         if (params.has(k)) {
           const v = parseFloat(params.get(k));
           if (!isNaN(v)) state[k] = v;
         }
       });
+      if (params.has("cmg_s")) {
+        const v = parseFloat(params.get("cmg_s"));
+        if (!isNaN(v)) state.cmgSoles = v;
+      } else if (params.has("cmg")) {
+        const v = parseFloat(params.get("cmg"));
+        if (!isNaN(v)) state.cmgSoles = parseFloat((v * state.tc).toFixed(2));
+      }
 
       document.getElementById("badge-actualizado").textContent = `Actualizado: ${defaults.actualizado}`;
       document.getElementById("badge-tc").textContent = `TC Base: S/ ${defaults.tc.toFixed(3)}`;
@@ -594,4 +605,4 @@
     iniciar();
   </script>
 </body>
-</html>
+</html> 
