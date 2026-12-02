@@ -4,1545 +4,594 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Monitor Económico de Equilibrio: GLP Talara vs. Exportación SEIN</title>
-
-  <!-- Fuente Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
-  <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
-          colors: {
-            navy: {
-              900: '#102340',
-              800: '#1B365D',
-              700: '#25487A',
-              100: '#E8EEF5',
-            },
-            slatebg: '#F4F6F9',
-          }
-        }
-      }
-    };
-  </script>
-
-  <!-- Chart.js via CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-
-  <style>
-    /* Ajustes suaves para sliders y scrollbars */
-    input[type="range"] {
-      accent-color: #1B365D;
-      cursor: pointer;
-    }
-    .card-shadow {
-      box-shadow: 0 2px 10px -2px rgba(27, 54, 93, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
-    }
-    /* Animación sutil para el toast */
-    @keyframes fadeInUp {
-      from { opacity: 0; transform: translateY(12px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .toast-enter {
-      animation: fadeInUp 0.25s ease-out forwards;
-    }
-  </style>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-<body class="bg-slatebg text-slate-800 font-sans antialiased selection:bg-navy-800 selection:text-white">
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen">
 
-  <!-- Contenedor Toast (sin alert/confirm) -->
-  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
-
-  <!-- ===================================================================== -->
-  <!-- ENCABEZADO CORPORATIVO                                                -->
-  <!-- ===================================================================== -->
-  <header class="bg-navy-800 text-white border-b border-navy-900">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+  <!-- Encabezado -->
+  <header class="bg-slate-900 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <div class="flex flex-wrap items-center gap-2 mb-1.5">
-            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/15 text-blue-100 border border-white/20">
-              Refinería Talara · SEIN Perú
-            </span>
-            <span id="headerDateBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-navy-900/70 text-slate-200">
-              26/11/2026
-            </span>
-            <span id="fxSyncBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              TC SUNAT Base: S/ 3.496
-            </span>
+          <div class="flex flex-wrap items-center gap-2 text-xs text-slate-300 mb-1">
+            <span>Refinería Talara · SEIN Perú</span>
+            <span>•</span>
+            <span id="badge-actualizado">Cargando datos...</span>
+            <span>•</span>
+            <span id="badge-tc" class="text-emerald-400 font-medium">TC Base: S/ 3.465</span>
           </div>
-          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">
             Monitor Económico de Equilibrio: GLP Talara vs. Exportación SEIN
           </h1>
-          <p class="text-xs sm:text-sm text-blue-100/85 mt-1">
-            Fuente GLP: Petroperú <strong>LISTA COMB-84-2026</strong> (vigente 25/11/2026) · Referencia COES: <strong>PIURA OESTE 220 / TALARA 220</strong> · Costo variable único: Combustible GLP
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            Referencia COES: <span id="lbl-barra" class="text-slate-200 font-medium">PIURA OESTE 220</span> · Costo variable único: Combustible GLP (sin IGV)
           </p>
         </div>
 
-        <!-- Botones de Acción Rápida -->
-        <div class="flex flex-wrap items-center gap-2.5">
-          <button id="btnSyncFx" type="button"
-            class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-white text-navy-800 hover:bg-blue-50 active:scale-[0.99] transition text-xs sm:text-sm font-semibold shadow-sm">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            <span id="btnSyncFxText">Actualizar Tipo de Cambio</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-actualizar-tc"
+            class="px-3.5 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 border border-slate-600">
+            <span>🔄</span> Actualizar Tipo de Cambio
           </button>
-
-          <button id="btnRestoreSunat" type="button" title="Restaurar tipo de cambio oficial SUNAT S/ 3.496"
-            class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-navy-700 hover:bg-navy-900 border border-white/15 text-blue-100 transition text-xs font-medium">
-            TC SUNAT (3.496)
+          <button id="btn-restablecer-tc"
+            class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-medium transition border border-slate-600 text-slate-200">
+            TC Base (<span id="lbl-tc-base">3.465</span>)
           </button>
-
-          <button id="btnCopyLink" type="button"
-            class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 active:scale-[0.99] transition text-white text-xs sm:text-sm font-semibold shadow-sm">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-            </svg>
-            Copiar enlace con parámetros
+          <button id="btn-copiar-enlace"
+            class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow">
+            <span>🔗</span> Copiar enlace con parámetros
           </button>
         </div>
       </div>
 
-      <!-- Barra de Enlaces Directos a Fuentes Oficiales -->
-      <div class="mt-4 pt-3 border-t border-white/15 flex flex-wrap items-center gap-2 text-xs">
-        <span class="text-blue-200 font-medium mr-1">Fuentes Oficiales:</span>
-        <a href="https://www.petroperu.com.pe/productos/lista-de-precios-en-nuestras-plantas/" target="_blank" rel="noopener noreferrer"
-          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white transition">
-          Lista Precios Petroperú ↗
-        </a>
-        <a href="https://www.coes.org.pe/Portal/mercadomayorista/costosmarginales/index" target="_blank" rel="noopener noreferrer"
-          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white transition">
-          COES Costos Marginales ↗
-        </a>
-        <a href="https://www.coes.org.pe/Portal/Publicaciones/Informes/" target="_blank" rel="noopener noreferrer"
-          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white transition">
-          COES Programa Diario (YUPANA) ↗
-        </a>
-        <a href="https://e-consulta.sunat.gob.pe/cl-at-ittipcam/tcS01Alias" target="_blank" rel="noopener noreferrer"
-          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white transition">
-          SUNAT Tipo de Cambio ↗
-        </a>
+      <!-- Enlaces oficiales -->
+      <div class="mt-4 pt-3 border-t border-slate-800 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-300">
+        <span class="font-semibold text-slate-400">Fuentes Oficiales:</span>
+        <a href="https://www.petroperu.com.pe/productos/lista-de-precios-en-nuestras-plantas/" target="_blank" rel="noopener" class="hover:text-emerald-400 underline decoration-slate-600">Lista Precios Petroperú ↗</a>
+        <a href="https://www.coes.org.pe/Portal/mercadomayorista/costosmarginales/index" target="_blank" rel="noopener" class="hover:text-emerald-400 underline decoration-slate-600">COES Costos Marginales Tiempo Real ↗</a>
+        <a href="https://e-consulta.sunat.gob.pe/cl-at-ittipcam/tcS01Alias" target="_blank" rel="noopener" class="hover:text-emerald-400 underline decoration-slate-600">SUNAT Tipo de Cambio ↗</a>
       </div>
     </div>
   </header>
 
-  <!-- ===================================================================== -->
-  <!-- CONTENIDO PRINCIPAL                                                   -->
-  <!-- ===================================================================== -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
 
-    <!-- 1. BANNER SEMÁFORO EJECUTIVO ANCHO COMPLETO -->
-    <section id="signalBanner" class="rounded-2xl p-4 sm:p-5 border transition-colors duration-200 card-shadow bg-red-50 border-red-200">
+    <!-- Señal Operativa de Despacho -->
+    <section id="banner-senal" class="rounded-2xl p-5 border shadow-sm transition-colors bg-rose-50 border-rose-200">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div class="flex items-start sm:items-center gap-3.5">
-          <div id="signalIconWrap" class="flex-shrink-0 w-11 h-11 rounded-xl flex items-center justify-center bg-red-600 text-white shadow-sm">
-            <svg id="signalIconSvg" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-            </svg>
+        <div class="flex items-start gap-3">
+          <div id="icono-senal" class="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0 bg-rose-600 text-white font-bold">
+            ⚠
           </div>
           <div>
-            <p class="text-xs font-bold uppercase tracking-wider text-red-700" id="signalTag">SEÑAL OPERATIVA DE DESPACHO</p>
-            <h2 id="signalTitle" class="text-lg sm:text-xl font-extrabold text-red-800">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Señal Operativa de Despacho</p>
+            <h2 id="titulo-senal" class="text-lg sm:text-xl font-extrabold text-rose-700">
               NO EXPORTAR ENERGÍA — ZONA DE PÉRDIDA
             </h2>
-            <p id="signalSubtitle" class="text-xs sm:text-sm text-red-700/90 mt-0.5">
-              El CMg actual está por debajo del costo variable del GLP para el Heat Rate seleccionado.
+            <p id="desc-senal" class="text-xs sm:text-sm text-slate-600 mt-0.5">
+              El CMg actual está por debajo del punto de equilibrio del GLP; generar para exportar destruye margen.
             </p>
           </div>
         </div>
-
-        <div class="flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-5 bg-white/85 rounded-xl px-4 py-3 border border-black/5">
+        <div class="flex items-center gap-6 md:text-right border-t md:border-t-0 pt-3 md:pt-0 border-rose-200/70">
           <div>
-            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Margen Unitario</div>
-            <div id="bannerMarginUsd" class="text-lg sm:text-xl font-extrabold text-red-600">-US$ 55.92 / MWh</div>
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Margen Unitario</p>
+            <p id="banner-margen-unit" class="text-lg sm:text-xl font-extrabold text-rose-700">-US$ 41.86 / MWh</p>
           </div>
-          <div class="w-px h-8 bg-slate-200 hidden sm:block"></div>
           <div>
-            <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Resultado (<span id="bannerMwhLabel">25</span> MWh)</div>
-            <div id="bannerPnlUsd" class="text-lg sm:text-xl font-extrabold text-red-600">-US$ 1,398.10</div>
+            <p class="text-[11px] font-semibold uppercase text-slate-500">Resultado (<span id="banner-mwh">25</span> MWh)</p>
+            <p id="banner-resultado" class="text-lg sm:text-xl font-extrabold text-rose-700">-US$ 1,046.50</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 2. SEIS TARJETAS KPI DE ALTO IMPACTO -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-      <!-- KPI 1: Punto de Equilibrio -->
-      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow">
-        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Punto de Equilibrio</div>
-        <div id="kpiBeSoles" class="text-xl font-extrabold text-navy-800 mt-1.5">S/ 373.28</div>
-        <div class="text-xs text-slate-500 mt-0.5">por MWh · <strong id="kpiBeUsd" class="text-slate-700">US$ 106.77/MWh</strong></div>
+    <!-- 5 Tarjetas KPI -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+        <p class="text-xs font-semibold uppercase text-slate-500">Punto de Equilibrio</p>
+        <p id="kpi-eq-soles" class="text-2xl font-extrabold text-slate-900 mt-1">S/ 373.28</p>
+        <p id="kpi-eq-usd" class="text-xs text-slate-500 mt-1">por MWh · US$ 107.73/MWh</p>
       </div>
 
-      <!-- KPI 2: CMg Real COES -->
-      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow">
-        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">CMg Real COES</div>
-        <div id="kpiCmgSoles" class="text-xl font-extrabold text-blue-700 mt-1.5">S/ 177.77</div>
-        <div class="text-xs text-slate-500 mt-0.5">por MWh · <strong id="kpiCmgUsd" class="text-slate-700">US$ 50.85/MWh</strong></div>
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+        <p class="text-xs font-semibold uppercase text-slate-500">CMg Real COES</p>
+        <p id="kpi-cmg-soles" class="text-2xl font-extrabold text-slate-900 mt-1">S/ 228.24</p>
+        <p id="kpi-cmg-usd" class="text-xs text-slate-500 mt-1">por MWh · US$ 65.87/MWh</p>
       </div>
 
-      <!-- KPI 3: Margen Unitario -->
-      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow">
-        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Margen Unitario</div>
-        <div id="kpiMarginUsd" class="text-xl font-extrabold text-red-600 mt-1.5">-US$ 55.92</div>
-        <div class="text-xs text-slate-500 mt-0.5">por MWh · <strong id="kpiMarginSoles" class="text-slate-700">-S/ 195.51/MWh</strong></div>
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+        <p class="text-xs font-semibold uppercase text-slate-500">Margen Unitario</p>
+        <p id="kpi-margen-usd" class="text-2xl font-extrabold text-rose-600 mt-1">-US$ 41.86</p>
+        <p id="kpi-margen-soles" class="text-xs text-slate-500 mt-1">por MWh · -S/ 145.04/MWh</p>
       </div>
 
-      <!-- KPI 4: Ganancia / Pérdida Total -->
-      <div id="kpiPnlCard" class="bg-white rounded-2xl p-4 border border-red-200 card-shadow">
-        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Resultado (<span id="kpiMwhTag">25</span> MWh)</div>
-        <div id="kpiPnlUsd" class="text-xl font-extrabold text-red-600 mt-1.5">-US$ 1,398</div>
-        <div class="text-xs text-slate-500 mt-0.5">Equiv.: <strong id="kpiPnlSoles" class="text-slate-700">-S/ 4,888</strong></div>
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+        <p class="text-xs font-semibold uppercase text-slate-500">Resultado (<span id="kpi-mwh-lbl">25</span> MWh)</p>
+        <p id="kpi-res-usd" class="text-2xl font-extrabold text-rose-600 mt-1">-US$ 1,047</p>
+        <p id="kpi-res-soles" class="text-xs text-slate-500 mt-1">Equiv. -S/ 3,626</p>
       </div>
 
-      <!-- KPI 5: Precio Máximo Lista GLP -->
-      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow">
-        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">GLP Máx. Equilibrio</div>
-        <div id="kpiMaxGlp" class="text-xl font-extrabold text-navy-800 mt-1.5">S/ 1.8320</div>
-        <div class="text-xs text-slate-500 mt-0.5">S//kg lista (<span id="kpiMaxGlpBase">con IGV</span>)</div>
-      </div>
-
-      <!-- KPI 6: Horas Rentables 24h COES -->
-      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 card-shadow">
-        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Horas Rentables 24h</div>
-        <div id="kpiRentableHours" class="text-xl font-extrabold text-navy-800 mt-1.5">0 / 24 h</div>
-        <div class="text-xs text-slate-500 mt-0.5">P&amp;L 24h: <strong id="kpiPnl24h" class="text-red-600">-US$ 1,398</strong></div>
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
+        <p class="text-xs font-semibold uppercase text-slate-500">GLP Máx. Equilibrio</p>
+        <p id="kpi-glp-max" class="text-2xl font-extrabold text-slate-900 mt-1">S/ 2.3521</p>
+        <p class="text-xs text-slate-500 mt-1">S//kg (con IGV) para empatar</p>
       </div>
     </section>
 
-    <!-- 3. PANEL DE CONTROLES + GRÁFICAS INTERACTIVAS -->
+    <!-- Panel Principal: Controles + Mapa de Equilibrio -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-      <!-- COLUMNA IZQUIERDA: PANEL DE CONTROLES INTERACTIVOS (4 cols) -->
-      <aside class="lg:col-span-4 bg-white rounded-2xl p-5 border border-slate-200/80 card-shadow space-y-5">
+      <!-- Parámetros de Simulación -->
+      <div class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-5">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
-            <h3 class="text-base font-bold text-navy-800">Parámetros de Simulación</h3>
-            <p class="text-xs text-slate-500">Todos los cálculos y gráficas se actualizan al instante</p>
+            <h3 class="text-base font-bold text-slate-900">Parámetros de Simulación</h3>
+            <p class="text-xs text-slate-500">Todos los cálculos y el mapa se actualizan al instante.</p>
           </div>
-          <button id="btnResetDefaults" type="button" class="text-xs font-semibold text-navy-700 hover:text-navy-900 underline">
+          <button id="btn-restablecer" class="text-xs font-semibold text-blue-600 hover:underline">
             Restablecer
           </button>
         </div>
 
-        <!-- Control 1: Precio Lista GLP Talara -->
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <label for="inputGlp" class="text-xs font-bold text-slate-700">Precio Lista GLP Talara (con IGV)</label>
+        <!-- Precio Lista GLP -->
+        <div>
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
+            <label for="in-glp">Precio Lista GLP Talara (con IGV)</label>
             <div class="flex items-center gap-1">
-              <span class="text-xs font-semibold text-slate-500">S/</span>
-              <input id="inputGlp" type="number" min="1.50" max="5.50" step="0.0001" value="3.8468"
-                class="w-24 text-right text-sm font-bold text-navy-800 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-navy-800" />
-              <span class="text-xs text-slate-500">/kg</span>
+              <span class="text-slate-400">S/</span>
+              <input id="in-glp" type="number" step="0.0001" min="1.5" max="7.0" value="3.8468"
+                class="w-24 px-2 py-1 text-right border border-slate-300 rounded-md font-bold text-slate-900" />
+              <span class="text-slate-400">/kg</span>
             </div>
           </div>
-          <input id="sliderGlp" type="range" min="1.50" max="5.50" step="0.0001" value="3.8468" class="w-full" />
-          <div class="flex justify-between text-[11px] text-slate-400">
+          <input id="rng-glp" type="range" min="1.5" max="7.0" step="0.001" value="3.8468" class="w-full accent-slate-800" />
+          <div class="flex justify-between text-[11px] text-slate-400 mt-0.5">
             <span>S/ 1.50</span>
-            <span>Ref. COMB-84: 3.8468</span>
-            <span>S/ 5.50</span>
+            <span id="lbl-glp-sin-igv" class="text-slate-500">Sin IGV: S/ 3.2600/kg</span>
+            <span>S/ 7.00</span>
           </div>
         </div>
 
-        <!-- Control 2: Toggle Descontar IGV (18%) -->
-        <div class="bg-navy-100/60 border border-navy-100 rounded-xl p-3 space-y-1.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-navy-800">Descontar IGV (18%)</span>
-            <label class="relative inline-flex items-center cursor-pointer">
-              <input id="toggleIgv" type="checkbox" checked class="sr-only peer" />
-              <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-navy-800"></div>
-            </label>
+        <!-- Tipo de Cambio -->
+        <div>
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
+            <label for="in-tc">Tipo de Cambio Oficial SUNAT</label>
+            <div class="flex items-center gap-1">
+              <span class="text-slate-400">S/</span>
+              <input id="in-tc" type="number" step="0.001" min="2.8" max="4.5" value="3.465"
+                class="w-24 px-2 py-1 text-right border border-slate-300 rounded-md font-bold text-slate-900" />
+              <span class="text-slate-400">/US$</span>
+            </div>
           </div>
-          <p id="igvFormulaNote" class="text-[11px] text-navy-800 font-medium">
-            Base neta: 3.8468 / 1.18 = <strong>S/ 3.2600/kg</strong>
+          <input id="rng-tc" type="range" min="2.8" max="4.5" step="0.001" value="3.465" class="w-full accent-slate-800" />
+        </div>
+
+        <!-- Gravedad API -->
+        <div>
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
+            <label for="in-api">Gravedad API del GLP (°API)</label>
+            <div class="flex items-center gap-1">
+              <input id="in-api" type="number" step="1" min="105" max="150" value="130"
+                class="w-20 px-2 py-1 text-right border border-slate-300 rounded-md font-bold text-slate-900" />
+              <span class="text-slate-400">°API</span>
+            </div>
+          </div>
+          <input id="rng-api" type="range" min="105" max="150" step="1" value="130" class="w-full accent-slate-800" />
+          <p id="lbl-api-info" class="text-[11px] text-slate-500 mt-0.5 text-center">
+            105 (Más butano) · GE: 0.5411 · PCI: 46.07 MJ/kg · 150 (Más propano)
           </p>
         </div>
 
-        <!-- Control 3: Tipo de Cambio SUNAT -->
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <label for="inputTc" class="text-xs font-bold text-slate-700">Tipo de Cambio Oficial SUNAT</label>
+        <!-- Heat Rate -->
+        <div>
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
+            <label for="in-hr">Heat Rate Generación (PCI)</label>
             <div class="flex items-center gap-1">
-              <span class="text-xs font-semibold text-slate-500">S/</span>
-              <input id="inputTc" type="number" min="3.000" max="4.200" step="0.001" value="3.496"
-                class="w-24 text-right text-sm font-bold text-navy-800 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-navy-800" />
-              <span class="text-xs text-slate-500">/US$</span>
+              <input id="in-hr" type="number" step="0.1" min="4.0" max="14.0" value="5.0"
+                class="w-20 px-2 py-1 text-right border border-slate-300 rounded-md font-bold text-slate-900" />
+              <span class="text-slate-400">MMBTU/MWh</span>
             </div>
           </div>
-          <input id="sliderTc" type="range" min="3.000" max="4.200" step="0.001" value="3.496" class="w-full" />
-        </div>
-
-        <!-- Control 4: Gravedad API del GLP -->
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <label for="inputApi" class="text-xs font-bold text-slate-700">Gravedad API del GLP (°API)</label>
-            <div class="flex items-center gap-1">
-              <input id="inputApi" type="number" min="105.0" max="150.0" step="0.5" value="130.0"
-                class="w-20 text-right text-sm font-bold text-navy-800 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-navy-800" />
-              <span class="text-xs text-slate-500">°API</span>
-            </div>
-          </div>
-          <input id="sliderApi" type="range" min="105.0" max="150.0" step="0.5" value="130.0" class="w-full" />
-          <div class="flex justify-between text-[11px] text-slate-400">
-            <span>105 (Más butano)</span>
-            <span id="miniApiInfo" class="text-slate-600 font-medium">GE: 0.5411 · PCI: 46.07 MJ/kg</span>
-            <span>150 (Más propano)</span>
-          </div>
-        </div>
-
-        <!-- Control 5: Heat Rate PCI -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <label for="inputHr" class="text-xs font-bold text-slate-700">Heat Rate Generación (PCI)</label>
-            <div class="flex items-center gap-1">
-              <input id="inputHr" type="number" min="4.5" max="12.0" step="0.1" value="5.0"
-                class="w-20 text-right text-sm font-bold text-navy-800 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-navy-800" />
-              <span class="text-xs text-slate-500">MMBTU/MWh</span>
-            </div>
-          </div>
-          <input id="sliderHr" type="range" min="4.5" max="12.0" step="0.1" value="5.0" class="w-full" />
-          <div class="grid grid-cols-3 gap-1.5 pt-0.5">
-            <button type="button" data-hr="5.0" class="hr-preset px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition">
+          <input id="rng-hr" type="range" min="4.0" max="14.0" step="0.1" value="5.0" class="w-full accent-slate-800" />
+          <div class="grid grid-cols-3 gap-2 mt-2">
+            <button data-hr="5.0" class="btn-hr py-1.5 px-2 rounded-lg text-xs font-semibold border transition bg-slate-800 text-white border-slate-800">
               Cogeneración (5.0)
             </button>
-            <button type="button" data-hr="7.5" class="hr-preset px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition">
+            <button data-hr="7.5" class="btn-hr py-1.5 px-2 rounded-lg text-xs font-semibold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">
               Ciclo Comb. (7.5)
             </button>
-            <button type="button" data-hr="10.0" class="hr-preset px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition">
+            <button data-hr="10.0" class="btn-hr py-1.5 px-2 rounded-lg text-xs font-semibold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">
               Ciclo Simple (10.0)
             </button>
           </div>
         </div>
 
-        <!-- Control 6: CMg Real COES -->
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <label for="inputCmg" class="text-xs font-bold text-slate-700">CMg Real COES (US$/MWh)</label>
+        <!-- CMg Real COES -->
+        <div>
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
+            <label for="in-cmg">CMg Real COES (US$/MWh)</label>
             <div class="flex items-center gap-1">
-              <span class="text-xs font-semibold text-slate-500">US$</span>
-              <input id="inputCmg" type="number" min="10" max="300" step="0.5" value="50.85"
-                class="w-20 text-right text-sm font-bold text-blue-700 bg-blue-50/60 border border-blue-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              <span class="text-slate-400">US$</span>
+              <input id="in-cmg" type="number" step="0.01" min="10" max="300" value="65.87"
+                class="w-24 px-2 py-1 text-right border border-slate-300 rounded-md font-bold text-blue-700" />
             </div>
           </div>
-          <input id="sliderCmg" type="range" min="10" max="300" step="0.5" value="50.85" class="w-full" />
-          <div class="flex justify-between text-[11px] text-slate-500">
+          <input id="rng-cmg" type="range" min="10" max="300" step="0.5" value="65.87" class="w-full accent-blue-600" />
+          <div class="flex justify-between text-[11px] text-slate-400 mt-0.5">
             <span>US$ 10</span>
-            <span>Equivalente: <strong id="cmgSolesInline" class="text-blue-700">S/ 177.77 / MWh</strong></span>
+            <span id="lbl-cmg-soles" class="text-blue-700 font-semibold">Equivalente: S/ 228.24 / MWh</span>
             <span>US$ 300</span>
           </div>
         </div>
 
-        <!-- Control 7: Energía Exportada (0 a 50 MWh estricto) -->
-        <div class="space-y-1.5 pt-2 border-t border-slate-100">
-          <div class="flex items-center justify-between gap-2">
-            <label for="inputMwh" class="text-xs font-bold text-slate-700">Energía Exportada (0 – 50 MWh)</label>
+        <!-- Energía Exportada -->
+        <div>
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1.5">
+            <label for="in-mwh">Energía Exportada (0 – 50 MWh)</label>
             <div class="flex items-center gap-1">
-              <input id="inputMwh" type="number" min="0" max="50" step="1" value="25"
-                class="w-20 text-right text-sm font-bold text-navy-800 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-navy-800" />
-              <span class="text-xs text-slate-500">MWh</span>
+              <input id="in-mwh" type="number" step="0.1" min="0" max="50" value="25"
+                class="w-24 px-2 py-1 text-right border border-slate-300 rounded-md font-bold text-slate-900" />
+              <span class="text-slate-400">MWh</span>
             </div>
           </div>
-          <input id="sliderMwh" type="range" min="0" max="50" step="1" value="25" class="w-full" />
-          <div class="flex justify-between text-[11px] text-slate-400">
+          <input id="rng-mwh" type="range" min="0" max="50" step="0.5" value="25" class="w-full accent-slate-800" />
+          <div class="flex justify-between text-[11px] text-slate-400 mt-0.5">
             <span>0 MWh</span>
-            <span>Consumo: <strong id="miniGlpTm" class="text-slate-600">2.86 TM GLP</strong></span>
+            <span id="lbl-consumo-glp" class="text-slate-600 font-medium">Consumo: 2.86 TM GLP</span>
             <span>50 MWh</span>
           </div>
         </div>
-      </aside>
+      </div>
 
-      <!-- COLUMNA DERECHA: DOS GRÁFICAS INTERACTIVAS (8 cols) -->
-      <div class="lg:col-span-8 space-y-6">
-
-        <!-- GRÁFICA 1: MAPA DE EQUILIBRIO CON SECTORES SOMBREADOS -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 card-shadow">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-            <div>
-              <h3 class="text-base font-bold text-navy-800">
-                Mapa de Equilibrio: Precio Lista GLP (S//kg) vs. CMg (S//MWh)
-              </h3>
-              <p class="text-xs text-slate-500">
-                Sector verde superior: ganancia al exportar · Sector rojo inferior: pérdida variable por quemar GLP
-              </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <span class="w-2.5 h-2.5 rounded-sm bg-emerald-400/70"></span> Zona Ganancia
-              </span>
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-50 text-red-700 border border-red-200">
-                <span class="w-2.5 h-2.5 rounded-sm bg-red-400/70"></span> Zona Pérdida
-              </span>
-            </div>
+      <!-- Mapa de Equilibrio -->
+      <div class="lg:col-span-7 bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Mapa de Equilibrio: Precio Lista GLP (S//kg) vs. CMg (S//MWh)</h3>
+            <p class="text-xs text-slate-500">
+              Cualquier punto por encima de la línea diagonal genera ganancia; por debajo, pérdida operativa.
+            </p>
           </div>
-          <div class="relative w-full h-[330px] sm:h-[370px]">
-            <canvas id="breakevenChart"></canvas>
+          <div class="flex items-center gap-3 text-xs font-medium shrink-0">
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-emerald-200 border border-emerald-500 inline-block"></span> Zona Ganancia</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-rose-200 border border-rose-500 inline-block"></span> Zona Pérdida</span>
           </div>
         </div>
-
-        <!-- GRÁFICA 2: PROYECCIÓN 24 HORAS COES (YUPANA) + IMPORTADOR CSV -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 card-shadow space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-              <h3 class="text-base font-bold text-navy-800">
-                Proyección 24 Horas COES (YUPANA) en S//MWh vs. Punto de Equilibrio
-              </h3>
-              <p class="text-xs text-slate-500">
-                Barras verdes indican horas rentables (CMg ≥ Equilibrio); barras rojas indican horas no rentables
-              </p>
-            </div>
-            <button id="btnToggleImporter" type="button"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-navy-100 hover:bg-blue-100 text-navy-800 text-xs font-semibold transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-              </svg>
-              Cargar CMgBarra.csv / Pegar 24h
-            </button>
-          </div>
-
-          <!-- Panel Colapsable de Importación YUPANA -->
-          <div id="importerPanel" class="hidden bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <!-- Subir archivo CMgBarra.csv -->
-              <div class="space-y-2">
-                <label class="block text-xs font-bold text-navy-800">1. Subir archivo CMgBarra.csv (YUPANA)</label>
-                <div class="flex items-center gap-2">
-                  <select id="selectBarra" class="text-xs font-semibold bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-navy-800">
-                    <option value="PIURA OESTE 220">PIURA OESTE 220</option>
-                    <option value="TALARA 220">TALARA 220</option>
-                  </select>
-                  <label class="flex-1 cursor-pointer inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-xs font-semibold transition">
-                    <span>Seleccionar CSV</span>
-                    <input id="fileYupana" type="file" accept=".csv,.txt" class="hidden" />
-                  </label>
-                </div>
-                <p class="text-[11px] text-slate-500">
-                  Detecta automáticamente la barra elegida y promedia los 48 bloques de 30 min a 24 horas (US$/MWh).
-                </p>
-              </div>
-
-              <!-- Pegar valores directamente -->
-              <div class="space-y-2">
-                <div class="flex items-center justify-between">
-                  <label for="pasteYupana" class="text-xs font-bold text-navy-800">2. O pegar 24 / 48 valores</label>
-                  <select id="pasteUnit" class="text-[11px] font-semibold bg-white border border-slate-300 rounded-md px-2 py-0.5 text-slate-700">
-                    <option value="USD">Valores en US$/MWh</option>
-                    <option value="PEN">Valores en S//MWh</option>
-                  </select>
-                </div>
-                <textarea id="pasteYupana" rows="2" placeholder="Ej: 48.2, 47.5, 49.0, 51.4 ... (separados por coma, tabulación o punto y coma)"
-                  class="w-full text-xs bg-white border border-slate-300 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-navy-800"></textarea>
-                <div class="flex flex-wrap gap-2">
-                  <button id="btnApplyPaste" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
-                    Aplicar perfil 24h
-                  </button>
-                  <button id="btnSyncAvgToCmg" type="button" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-semibold transition">
-                    Usar promedio 24h como CMg Real
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="relative w-full h-[290px] sm:h-[320px]">
-            <canvas id="hourlyChart"></canvas>
-          </div>
+        <div class="relative h-[420px] w-full">
+          <canvas id="chart-equilibrio"></canvas>
         </div>
       </div>
+
     </section>
-
-    <!-- ===================================================================== -->
-    <!-- 4. TABLAS COMPLETAS DINÁMICAS                                         -->
-    <!-- ===================================================================== -->
-
-    <!-- FILA DE TABLAS 1 Y 2 -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <!-- TABLA 1: Propiedades Termodinámicas del GLP y Costo Combustible -->
-      <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200/80 card-shadow">
-        <h3 class="text-base font-bold text-navy-800 mb-1">1. Propiedades del GLP y Costo Combustible</h3>
-        <p class="text-xs text-slate-500 mb-3">Calculadas en tiempo real para <strong id="tbl1ApiLabel">130.0 °API</strong> y TC <strong id="tbl1TcLabel">S/ 3.496</strong></p>
-        <div class="overflow-x-auto">
-          <table class="w-full text-xs sm:text-sm text-left border-collapse">
-            <thead>
-              <tr class="bg-slate-50 border-y border-slate-200 text-slate-600">
-                <th class="py-2 px-3 font-semibold">Parámetro Físico / Económico</th>
-                <th class="py-2 px-3 font-semibold text-right">Valor</th>
-              </tr>
-            </thead>
-            <tbody id="table1Body" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- TABLA 2: Sensibilidad por Régimen Térmico -->
-      <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200/80 card-shadow">
-        <h3 class="text-base font-bold text-navy-800 mb-1">2. Sensibilidad por Régimen Térmico (Heat Rate)</h3>
-        <p class="text-xs text-slate-500 mb-3">Evaluado al volumen actual de <strong id="tbl2MwhLabel">25 MWh</strong> y CMg de <strong id="tbl2CmgLabel">US$ 50.85/MWh</strong></p>
-        <div class="overflow-x-auto">
-          <table class="w-full text-xs sm:text-sm text-left border-collapse">
-            <thead>
-              <tr class="bg-slate-50 border-y border-slate-200 text-slate-600">
-                <th class="py-2 px-3 font-semibold">Régimen</th>
-                <th class="py-2 px-2 font-semibold text-right">HR</th>
-                <th class="py-2 px-2 font-semibold text-right">Efic.</th>
-                <th class="py-2 px-2 font-semibold text-right">kg/MWh</th>
-                <th class="py-2 px-2 font-semibold text-right">Eq. S//MWh</th>
-                <th class="py-2 px-2 font-semibold text-right">Eq. US$/MWh</th>
-                <th class="py-2 px-3 font-semibold text-right">P&amp;L (US$)</th>
-              </tr>
-            </thead>
-            <tbody id="table2Body" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TABLA 3: Sensibilidad por Volumen Exportado (0 a 50 MWh) -->
-    <section class="bg-white rounded-2xl p-5 border border-slate-200/80 card-shadow">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-        <div>
-          <h3 class="text-base font-bold text-navy-800">3. Sensibilidad por Volumen Exportado (0 a 50 MWh)</h3>
-          <p class="text-xs text-slate-500">Escala en bloques de 5 MWh mostrando consumo de GLP, costo variable, ingreso SEIN y resultado neto</p>
-        </div>
-        <span class="text-xs font-semibold text-navy-800 bg-navy-100 px-3 py-1 rounded-full self-start sm:self-auto">
-          Rango operativo: 0 – 50 MWh
-        </span>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-xs sm:text-sm text-left border-collapse">
-          <thead>
-            <tr class="bg-slate-50 border-y border-slate-200 text-slate-600">
-              <th class="py-2.5 px-3 font-semibold">Volumen (MWh)</th>
-              <th class="py-2.5 px-3 font-semibold text-right">Consumo GLP (TM)</th>
-              <th class="py-2.5 px-3 font-semibold text-right">Costo Variable GLP (US$)</th>
-              <th class="py-2.5 px-3 font-semibold text-right">Ingreso CMg SEIN (US$)</th>
-              <th class="py-2.5 px-3 font-semibold text-right">Ganancia / Pérdida (US$)</th>
-              <th class="py-2.5 px-3 font-semibold text-right">Ganancia / Pérdida (S/)</th>
-            </tr>
-          </thead>
-          <tbody id="table3Body" class="divide-y divide-slate-100"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- TABLA 4: Perfil Horario 24h COES Editable -->
-    <section class="bg-white rounded-2xl p-5 border border-slate-200/80 card-shadow">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-        <div>
-          <h3 class="text-base font-bold text-navy-800">4. Perfil Horario 24 Horas COES (Editable)</h3>
-          <p class="text-xs text-slate-500">
-            Edita directamente cualquier hora en US$/MWh para evaluar el despacho bloque por bloque (P&amp;L horario calculado sobre <strong id="tbl4MwhLabel">25</strong> MWh/h o bloque equivalente)
-          </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="btnFillFlat24h" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
-            Igualar 24h al CMg Real
-          </button>
-        </div>
-      </div>
-      <div class="overflow-x-auto max-h-[460px] overflow-y-auto border border-slate-100 rounded-xl">
-        <table class="w-full text-xs sm:text-sm text-left border-collapse">
-          <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700">
-            <tr class="border-b border-slate-200">
-              <th class="py-2.5 px-3 font-semibold">Hora</th>
-              <th class="py-2.5 px-3 font-semibold text-right">CMg (US$/MWh)</th>
-              <th class="py-2.5 px-3 font-semibold text-right">CMg (S//MWh)</th>
-              <th class="py-2.5 px-3 font-semibold text-right">Equilibrio (S//MWh)</th>
-              <th class="py-2.5 px-3 font-semibold text-right">Margen (US$/MWh)</th>
-              <th class="py-2.5 px-3 font-semibold text-center">Señal</th>
-              <th class="py-2.5 px-3 font-semibold text-right">P&amp;L Horario (US$)</th>
-            </tr>
-          </thead>
-          <tbody id="table4Body" class="divide-y divide-slate-100"></tbody>
-          <tfoot id="table4Foot" class="sticky bottom-0 bg-navy-900 text-white font-bold text-xs sm:text-sm"></tfoot>
-        </table>
-      </div>
-    </section>
-
   </main>
 
-  <!-- Pie de página -->
-  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-500">
-    Monitor Económico Refinería Talara · GLP (130 °API base) vs. Costo Marginal SEIN (COES) · O&amp;M fijo operadora, combustible GLP como único costo variable.
-  </footer>
-
-  <!-- ===================================================================== -->
-  <!-- LÓGICA DE CÁLCULO, GRÁFICAS, CSV Y SINCRONIZACIÓN                     -->
-  <!-- ===================================================================== -->
   <script>
-    // =========================================================================
-    // 1. ESTADO GLOBAL Y VALORES POR DEFECTO
-    // =========================================================================
-    const DEFAULTS = {
-      glp_lista: 3.8468,     // LISTA COMB-84-2026 Planta Talara con IGV
-      discount_igv: true,    // Dividir entre 1.18 -> 3.2600 S//kg
-      tc: 3.496,             // TC Oficial SUNAT Venta
-      api: 130.0,            // Gravedad API GLP
-      heat_rate: 5.0,        // Cogeneración PCI (MMBTU/MWh)
-      cmg_usd: 50.85,        // CMg Real Referencia Zona Norte (US$/MWh)
-      mwh_export: 25         // Rango estricto 0 a 50 MWh
+    const MJ_POR_MMBTU = 1055.056;
+    const IGV = 1.18;
+
+    const defaults = {
+      glp: 3.8468,
+      tc: 3.465,
+      api: 130,
+      hr: 5.0,
+      cmg: 65.87,
+      mwh: 25.0,
+      barra: "PIURA OESTE 220",
+      actualizado: "Manual"
     };
 
-    const state = {
-      ...DEFAULTS,
-      hourlyCmgUsd: Array.from({ length: 24 }, () => DEFAULTS.cmg_usd)
+    const state = { ...defaults };
+
+    const els = {
+      glp: document.getElementById("in-glp"), rngGlp: document.getElementById("rng-glp"),
+      tc: document.getElementById("in-tc"), rngTc: document.getElementById("rng-tc"),
+      api: document.getElementById("in-api"), rngApi: document.getElementById("rng-api"),
+      hr: document.getElementById("in-hr"), rngHr: document.getElementById("rng-hr"),
+      cmg: document.getElementById("in-cmg"), rngCmg: document.getElementById("rng-cmg"),
+      mwh: document.getElementById("in-mwh"), rngMwh: document.getElementById("rng-mwh"),
     };
 
-    const REGIMES = [
-      { name: 'Cogeneración Incremental', hr: 5.0 },
-      { name: 'Ciclo Combinado (TG+TV)', hr: 7.5 },
-      { name: 'Ciclo Combinado Parcial', hr: 8.5 },
-      { name: 'Turbina a Gas Ciclo Simple', hr: 10.0 },
-      { name: 'Turbina a Gas Baja Carga', hr: 11.5 }
-    ];
+    let chartEquilibrio = null;
 
-    let breakevenChart = null;
-    let hourlyChart = null;
-
-    // =========================================================================
-    // 2. UTILIDADES DE FORMATO Y NOTIFICACIONES (SIN ALERT)
-    // =========================================================================
-    function fmt(num, dec = 2) {
-      if (!isFinite(num)) return '0.00';
-      return num.toLocaleString('en-US', {
-        minimumFractionDigits: dec,
-        maximumFractionDigits: dec
-      });
+    function calcularPropiedadesGLP(api) {
+      const ge = 141.5 / (api + 131.5);
+      const pci = 45.72 + ((api - 105) / 45) * (46.35 - 45.72);
+      return { ge, pci };
     }
 
-    function fmtSignedUsd(num, dec = 2) {
-      const sign = num > 0 ? '+' : (num < 0 ? '-' : '');
-      return `${sign}US$ ${fmt(Math.abs(num), dec)}`;
-    }
-
-    function fmtSignedSoles(num, dec = 2) {
-      const sign = num > 0 ? '+' : (num < 0 ? '-' : '');
-      return `${sign}S/ ${fmt(Math.abs(num), dec)}`;
-    }
-
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toastContainer');
-      const colors = {
-        success: 'bg-emerald-700 text-white border-emerald-500',
-        error: 'bg-red-700 text-white border-red-500',
-        info: 'bg-navy-800 text-white border-navy-700'
-      };
-      const toast = document.createElement('div');
-      toast.className = `pointer-events-auto toast-enter rounded-xl px-4 py-3 text-xs sm:text-sm font-medium border shadow-lg flex items-center justify-between gap-3 ${colors[type] || colors.info}`;
-      toast.innerHTML = `<span>${message}</span>`;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => toast.remove(), 260);
-      }, 3600);
-    }
-
-    // =========================================================================
-    // 3. FÓRMULAS FÍSICAS Y ECONÓMICAS EXACTAS
-    // =========================================================================
-    function computeMetrics(s) {
-      const sg = 141.5 / (131.5 + s.api);
-      const dens_kg_m3 = sg * 1000.0;
-      const kg_gal = sg * 3.785411784;
-      const kg_bbl = kg_gal * 42.0;
-      const bbl_tm = 1000.0 / kg_bbl;
-      const w_c4 = (sg - 0.507) / (0.584 - 0.507);
-      const pci_mj_kg = (1.0 - w_c4) * 46.35 + w_c4 * 45.72;
-      const pci_mmbtu_kg = pci_mj_kg / 1055.05585;
-
-      const glp_eff_soles_kg = s.discount_igv ? (s.glp_lista / 1.18) : s.glp_lista;
-      const glp_usd_kg = glp_eff_soles_kg / s.tc;
-      const glp_usd_bbl = glp_usd_kg * kg_bbl;
-      const glp_usd_mmbtu = glp_usd_kg / pci_mmbtu_kg;
-
-      const kg_glp_mwh = s.heat_rate / pci_mmbtu_kg;
-      const be_soles_mwh = glp_eff_soles_kg * kg_glp_mwh;
-      const be_usd_mwh = be_soles_mwh / s.tc;
-
-      const cmg_soles_mwh = s.cmg_usd * s.tc;
-      const margin_soles_mwh = cmg_soles_mwh - be_soles_mwh;
-      const margin_usd_mwh = s.cmg_usd - be_usd_mwh;
-
-      const pnl_usd = margin_usd_mwh * s.mwh_export;
-      const pnl_soles = margin_soles_mwh * s.mwh_export;
-      const total_glp_tm = (kg_glp_mwh * s.mwh_export) / 1000.0;
-      const max_glp_lista_soles_kg = (cmg_soles_mwh / kg_glp_mwh) * (s.discount_igv ? 1.18 : 1.0);
-
-      // Cálculo del perfil 24 horas
-      let rentableHours = 0;
-      let sumCmg24Usd = 0;
-      let sumPnl24Usd = 0;
-      const hourlyRows = s.hourlyCmgUsd.map((hUsd, idx) => {
-        const hSoles = hUsd * s.tc;
-        const hMarginUsd = hUsd - be_usd_mwh;
-        const isProfitable = hSoles >= be_soles_mwh - 1e-9;
-        if (isProfitable) rentableHours++;
-        sumCmg24Usd += hUsd;
-        // P&L horario proporcional al bloque (mwh_export MWh en esa hora)
-        const hPnlUsd = hMarginUsd * s.mwh_export;
-        sumPnl24Usd += hPnlUsd;
-        return {
-          hour: idx + 1,
-          label: `${String(idx + 1).padStart(2, '0')}:00`,
-          cmgUsd: hUsd,
-          cmgSoles: hSoles,
-          marginUsd: hMarginUsd,
-          isProfitable,
-          pnlUsd: hPnlUsd
-        };
-      });
-
-      const avgCmg24Usd = sumCmg24Usd / 24.0;
-      const avgPnl24Usd = (avgCmg24Usd - be_usd_mwh) * s.mwh_export;
-
-      return {
-        sg, dens_kg_m3, kg_gal, kg_bbl, bbl_tm, w_c4, pci_mj_kg, pci_mmbtu_kg,
-        glp_eff_soles_kg, glp_usd_kg, glp_usd_bbl, glp_usd_mmbtu,
-        kg_glp_mwh, be_soles_mwh, be_usd_mwh,
-        cmg_soles_mwh, margin_soles_mwh, margin_usd_mwh,
-        pnl_usd, pnl_soles, total_glp_tm, max_glp_lista_soles_kg,
-        rentableHours, hourlyRows, avgCmg24Usd, avgPnl24Usd, sumPnl24Usd
-      };
-    }
-
-    // =========================================================================
-    // 4. ACTUALIZACIÓN DE INTERFAZ (KPIs, BANNER, TABLAS Y GRÁFICAS)
-    // =========================================================================
-    function updateAll(rebuildTable4Inputs = false) {
-      const m = computeMetrics(state);
-      const isProfit = m.margin_usd_mwh >= 0;
-
-      // --- Banner Semáforo ---
-      const banner = document.getElementById('signalBanner');
-      const iconWrap = document.getElementById('signalIconWrap');
-      const signalTag = document.getElementById('signalTag');
-      const signalTitle = document.getElementById('signalTitle');
-      const signalSubtitle = document.getElementById('signalSubtitle');
-      const bannerMarginUsd = document.getElementById('bannerMarginUsd');
-      const bannerPnlUsd = document.getElementById('bannerPnlUsd');
-
-      if (isProfit) {
-        banner.className = 'rounded-2xl p-4 sm:p-5 border transition-colors duration-200 card-shadow bg-emerald-50 border-emerald-200';
-        iconWrap.className = 'flex-shrink-0 w-11 h-11 rounded-xl flex items-center justify-center bg-emerald-600 text-white shadow-sm';
-        iconWrap.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>`;
-        signalTag.className = 'text-xs font-bold uppercase tracking-wider text-emerald-700';
-        signalTitle.className = 'text-lg sm:text-xl font-extrabold text-emerald-800';
-        signalTitle.textContent = 'EXPORTAR ENERGÍA — ZONA DE GANANCIA';
-        signalSubtitle.className = 'text-xs sm:text-sm text-emerald-700/90 mt-0.5';
-        signalSubtitle.textContent = 'El CMg del SEIN cubre el costo variable del GLP y genera margen positivo por cada MWh exportado.';
-        bannerMarginUsd.className = 'text-lg sm:text-xl font-extrabold text-emerald-700';
-        bannerPnlUsd.className = 'text-lg sm:text-xl font-extrabold text-emerald-700';
-      } else {
-        banner.className = 'rounded-2xl p-4 sm:p-5 border transition-colors duration-200 card-shadow bg-red-50 border-red-200';
-        iconWrap.className = 'flex-shrink-0 w-11 h-11 rounded-xl flex items-center justify-center bg-red-600 text-white shadow-sm';
-        iconWrap.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /></svg>`;
-        signalTag.className = 'text-xs font-bold uppercase tracking-wider text-red-700';
-        signalTitle.className = 'text-lg sm:text-xl font-extrabold text-red-800';
-        signalTitle.textContent = 'NO EXPORTAR ENERGÍA — ZONA DE PÉRDIDA';
-        signalSubtitle.className = 'text-xs sm:text-sm text-red-700/90 mt-0.5';
-        signalSubtitle.textContent = 'El CMg actual está por debajo del punto de equilibrio del GLP; generar para exportar destruye margen.';
-        bannerMarginUsd.className = 'text-lg sm:text-xl font-extrabold text-red-600';
-        bannerPnlUsd.className = 'text-lg sm:text-xl font-extrabold text-red-600';
-      }
-
-      document.getElementById('bannerMwhLabel').textContent = state.mwh_export;
-      bannerMarginUsd.textContent = `${fmtSignedUsd(m.margin_usd_mwh, 2)} / MWh`;
-      bannerPnlUsd.textContent = fmtSignedUsd(m.pnl_usd, 2);
-
-      // --- 6 Tarjetas KPI ---
-      document.getElementById('kpiBeSoles').textContent = `S/ ${fmt(m.be_soles_mwh, 2)}`;
-      document.getElementById('kpiBeUsd').textContent = `US$ ${fmt(m.be_usd_mwh, 2)}/MWh`;
-
-      document.getElementById('kpiCmgSoles').textContent = `S/ ${fmt(m.cmg_soles_mwh, 2)}`;
-      document.getElementById('kpiCmgUsd').textContent = `US$ ${fmt(state.cmg_usd, 2)}/MWh`;
-
-      const kpiMarginUsd = document.getElementById('kpiMarginUsd');
-      kpiMarginUsd.textContent = fmtSignedUsd(m.margin_usd_mwh, 2);
-      kpiMarginUsd.className = `text-xl font-extrabold mt-1.5 ${isProfit ? 'text-emerald-600' : 'text-red-600'}`;
-      document.getElementById('kpiMarginSoles').textContent = `${fmtSignedSoles(m.margin_soles_mwh, 2)}/MWh`;
-
-      document.getElementById('kpiMwhTag').textContent = state.mwh_export;
-      const kpiPnlUsd = document.getElementById('kpiPnlUsd');
-      kpiPnlUsd.textContent = fmtSignedUsd(m.pnl_usd, 0);
-      kpiPnlUsd.className = `text-xl font-extrabold mt-1.5 ${isProfit ? 'text-emerald-600' : 'text-red-600'}`;
-      document.getElementById('kpiPnlSoles').textContent = fmtSignedSoles(m.pnl_soles, 0);
-      document.getElementById('kpiPnlCard').className = `bg-white rounded-2xl p-4 border card-shadow ${isProfit ? 'border-emerald-200' : 'border-red-200'}`;
-
-      document.getElementById('kpiMaxGlp').textContent = `S/ ${fmt(m.max_glp_lista_soles_kg, 4)}`;
-      document.getElementById('kpiMaxGlpBase').textContent = state.discount_igv ? 'con IGV' : 'sin descontar IGV';
-
-      document.getElementById('kpiRentableHours').textContent = `${m.rentableHours} / 24 h`;
-      const kpiPnl24h = document.getElementById('kpiPnl24h');
-      kpiPnl24h.textContent = fmtSignedUsd(m.avgPnl24Usd, 0);
-      kpiPnl24h.className = m.avgPnl24Usd >= 0 ? 'text-emerald-600' : 'text-red-600';
-
-      // --- Notas auxiliares en panel izquierdo ---
-      const igvNote = document.getElementById('igvFormulaNote');
-      if (state.discount_igv) {
-        igvNote.innerHTML = `Base neta: ${fmt(state.glp_lista, 4)} / 1.18 = <strong>S/ ${fmt(m.glp_eff_soles_kg, 4)}/kg</strong>`;
-      } else {
-        igvNote.innerHTML = `Sin descontar IGV: <strong>S/ ${fmt(m.glp_eff_soles_kg, 4)}/kg</strong> (precio bruto)`;
-      }
-      document.getElementById('miniApiInfo').textContent = `GE: ${fmt(m.sg, 4)} · PCI: ${fmt(m.pci_mj_kg, 2)} MJ/kg`;
-      document.getElementById('cmgSolesInline').textContent = `S/ ${fmt(m.cmg_soles_mwh, 2)} / MWh`;
-      document.getElementById('miniGlpTm').textContent = `${fmt(m.total_glp_tm, 2)} TM GLP`;
-
-      // Estilizar botones preset Heat Rate
-      document.querySelectorAll('.hr-preset').forEach(btn => {
+    function actualizarBotonesHR() {
+      document.querySelectorAll(".btn-hr").forEach(btn => {
         const val = parseFloat(btn.dataset.hr);
-        const active = Math.abs(state.heat_rate - val) < 0.05;
-        btn.className = active
-          ? 'hr-preset px-2 py-1.5 rounded-lg text-[11px] font-bold border bg-navy-800 text-white border-navy-800 transition'
-          : 'hr-preset px-2 py-1.5 rounded-lg text-[11px] font-semibold border bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 transition';
+        const activo = Math.abs(state.hr - val) < 0.05;
+        btn.className = activo
+          ? "btn-hr py-1.5 px-2 rounded-lg text-xs font-semibold border transition bg-slate-800 text-white border-slate-800"
+          : "btn-hr py-1.5 px-2 rounded-lg text-xs font-semibold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50";
       });
-
-      // --- Actualizar Tablas ---
-      renderTable1(m);
-      renderTable2(m);
-      renderTable3(m);
-      renderTable4(m, rebuildTable4Inputs);
-
-      // --- Actualizar Gráficas ---
-      updateBreakevenChart(m);
-      updateHourlyChart(m);
     }
 
-    // =========================================================================
-    // 5. RENDERIZADO DE LAS 4 TABLAS
-    // =========================================================================
-    function renderTable1(m) {
-      document.getElementById('tbl1ApiLabel').textContent = `${fmt(state.api, 1)} °API`;
-      document.getElementById('tbl1TcLabel').textContent = `S/ ${fmt(state.tc, 3)}`;
+    function recalcular() {
+      const { ge, pci } = calcularPropiedadesGLP(state.api);
+      const kgPorMwh = (state.hr * MJ_POR_MMBTU) / pci;
+      const glpSinIgv = state.glp / IGV;
+      const eqSoles = kgPorMwh * glpSinIgv;
+      const eqUsd = eqSoles / state.tc;
 
-      const rows = [
-        ['Gravedad Específica (GE)', fmt(m.sg, 5)],
-        ['Densidad del GLP', `${fmt(m.dens_kg_m3, 2)} kg/m³`],
-        ['Peso por Galón', `${fmt(m.kg_gal, 4)} kg/gal`],
-        ['Peso por Barril (42 gal)', `${fmt(m.kg_bbl, 2)} kg/bbl`],
-        ['Barriles por Tonelada Métrica', `${fmt(m.bbl_tm, 3)} bbl/TM`],
-        ['Poder Calorífico Inferior (PCI)', `${fmt(m.pci_mj_kg, 3)} MJ/kg`],
-        ['PCI en MMBTU/kg', `${fmt(m.pci_mmbtu_kg, 6)} MMBTU/kg`],
-        ['Costo GLP Neto (US$/MMBTU PCI)', `US$ ${fmt(m.glp_usd_mmbtu, 2)} / MMBTU`],
-        ['Costo GLP Equivalente (US$/bbl)', `US$ ${fmt(m.glp_usd_bbl, 2)} / bbl`],
-        ['Consumo Específico (HR ' + fmt(state.heat_rate, 1) + ')', `${fmt(m.kg_glp_mwh, 2)} kg GLP/MWh`],
-        [`Consumo Total GLP (${state.mwh_export} MWh)`, `${fmt(m.total_glp_tm, 2)} TM`]
-      ];
+      const cmgSoles = state.cmg * state.tc;
+      const margenUsd = state.cmg - eqUsd;
+      const margenSoles = cmgSoles - eqSoles;
 
-      document.getElementById('table1Body').innerHTML = rows.map(([k, v]) => `
-        <tr class="hover:bg-slate-50/80">
-          <td class="py-2 px-3 text-slate-600">${k}</td>
-          <td class="py-2 px-3 text-right font-semibold text-navy-800">${v}</td>
-        </tr>
-      `).join('');
-    }
+      const resUsd = margenUsd * state.mwh;
+      const resSoles = margenSoles * state.mwh;
+      const glpMaxConIgv = (cmgSoles / kgPorMwh) * IGV;
+      const consumoTm = (kgPorMwh * state.mwh) / 1000;
 
-    function renderTable2(m) {
-      document.getElementById('tbl2MwhLabel').textContent = `${state.mwh_export} MWh`;
-      document.getElementById('tbl2CmgLabel').textContent = `US$ ${fmt(state.cmg_usd, 2)}/MWh`;
+      const rentable = margenUsd >= 0;
 
-      document.getElementById('table2Body').innerHTML = REGIMES.map(r => {
-        const eff = (3.41214 / r.hr) * 100;
-        const kgMwh = r.hr / m.pci_mmbtu_kg;
-        const beSoles = m.glp_eff_soles_kg * kgMwh;
-        const beUsd = beSoles / state.tc;
-        const pnl = (state.cmg_usd - beUsd) * state.mwh_export;
-        const isCurrent = Math.abs(state.heat_rate - r.hr) < 0.05;
-        const pnlColor = pnl >= 0 ? 'text-emerald-600' : 'text-red-600';
+      // Etiquetas auxiliares
+      document.getElementById("lbl-glp-sin-igv").textContent = `Sin IGV: S/ ${glpSinIgv.toFixed(4)}/kg`;
+      document.getElementById("lbl-api-info").textContent = `105 (Más butano) · GE: ${ge.toFixed(4)} · PCI: ${pci.toFixed(2)} MJ/kg · 150 (Más propano)`;
+      document.getElementById("lbl-cmg-soles").textContent = `Equivalente: S/ ${cmgSoles.toFixed(2)} / MWh`;
+      document.getElementById("lbl-consumo-glp").textContent = `Consumo: ${consumoTm.toFixed(2)} TM GLP`;
 
-        return `
-          <tr class="${isCurrent ? 'bg-navy-100/70 font-semibold' : 'hover:bg-slate-50'}">
-            <td class="py-2.5 px-3 text-slate-800">${r.name} ${isCurrent ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-navy-800 text-white">Activo</span>' : ''}</td>
-            <td class="py-2.5 px-2 text-right text-slate-700">${fmt(r.hr, 1)}</td>
-            <td class="py-2.5 px-2 text-right text-slate-600">${fmt(eff, 1)}%</td>
-            <td class="py-2.5 px-2 text-right text-slate-700">${fmt(kgMwh, 2)}</td>
-            <td class="py-2.5 px-2 text-right font-semibold text-navy-800">S/ ${fmt(beSoles, 2)}</td>
-            <td class="py-2.5 px-2 text-right text-slate-700">US$ ${fmt(beUsd, 2)}</td>
-            <td class="py-2.5 px-3 text-right font-bold ${pnlColor}">${fmtSignedUsd(pnl, 0)}</td>
-          </tr>
-        `;
-      }).join('');
-    }
+      // KPIs
+      document.getElementById("kpi-eq-soles").textContent = `S/ ${eqSoles.toFixed(2)}`;
+      document.getElementById("kpi-eq-usd").textContent = `por MWh · US$ ${eqUsd.toFixed(2)}/MWh`;
+      document.getElementById("kpi-cmg-soles").textContent = `S/ ${cmgSoles.toFixed(2)}`;
+      document.getElementById("kpi-cmg-usd").textContent = `por MWh · US$ ${state.cmg.toFixed(2)}/MWh`;
 
-    function renderTable3(m) {
-      const volumes = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50];
-      document.getElementById('table3Body').innerHTML = volumes.map(vol => {
-        const tm = (m.kg_glp_mwh * vol) / 1000.0;
-        const costUsd = m.be_usd_mwh * vol;
-        const revUsd = state.cmg_usd * vol;
-        const pnlUsd = revUsd - costUsd;
-        const pnlSoles = pnlUsd * state.tc;
-        const isSelected = state.mwh_export === vol;
-        const color = pnlUsd > 0 ? 'text-emerald-600' : (pnlUsd < 0 ? 'text-red-600' : 'text-slate-600');
+      const signo = rentable ? "+" : "-";
+      const colorTexto = rentable ? "text-emerald-600" : "text-rose-600";
 
-        return `
-          <tr class="${isSelected ? 'bg-navy-100/70 font-semibold' : 'hover:bg-slate-50'}">
-            <td class="py-2 px-3 text-slate-800">${vol} MWh ${isSelected ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-navy-800 text-white">Seleccionado</span>' : ''}</td>
-            <td class="py-2 px-3 text-right text-slate-700">${fmt(tm, 2)} TM</td>
-            <td class="py-2 px-3 text-right text-slate-700">US$ ${fmt(costUsd, 2)}</td>
-            <td class="py-2 px-3 text-right text-blue-700">US$ ${fmt(revUsd, 2)}</td>
-            <td class="py-2 px-3 text-right font-bold ${color}">${fmtSignedUsd(pnlUsd, 2)}</td>
-            <td class="py-2 px-3 text-right font-semibold ${color}">${fmtSignedSoles(pnlSoles, 2)}</td>
-          </tr>
-        `;
-      }).join('');
-    }
+      const kpiMargenUsd = document.getElementById("kpi-margen-usd");
+      kpiMargenUsd.textContent = `${signo}US$ ${Math.abs(margenUsd).toFixed(2)}`;
+      kpiMargenUsd.className = `text-2xl font-extrabold mt-1 ${colorTexto}`;
+      document.getElementById("kpi-margen-soles").textContent = `por MWh · ${signo}S/ ${Math.abs(margenSoles).toFixed(2)}/MWh`;
 
-    function renderTable4(m, rebuildInputs) {
-      document.getElementById('tbl4MwhLabel').textContent = state.mwh_export;
-      const tbody = document.getElementById('table4Body');
+      document.getElementById("kpi-mwh-lbl").textContent = state.mwh;
+      const kpiResUsd = document.getElementById("kpi-res-usd");
+      kpiResUsd.textContent = `${signo}US$ ${Math.round(Math.abs(resUsd)).toLocaleString("en-US")}`;
+      kpiResUsd.className = `text-2xl font-extrabold mt-1 ${colorTexto}`;
+      document.getElementById("kpi-res-soles").textContent = `Equiv. ${signo}S/ ${Math.round(Math.abs(resSoles)).toLocaleString("en-US")}`;
 
-      if (rebuildInputs || tbody.children.length !== 24) {
-        tbody.innerHTML = m.hourlyRows.map((row, idx) => `
-          <tr class="hover:bg-slate-50/80" data-hour-row="${idx}">
-            <td class="py-1.5 px-3 font-semibold text-slate-700">${row.label}</td>
-            <td class="py-1.5 px-3 text-right">
-              <input type="number" step="0.1" min="0" max="500" value="${row.cmgUsd.toFixed(2)}" data-hour-idx="${idx}"
-                class="hour-cmg-input w-20 text-right text-xs font-bold text-blue-700 bg-blue-50/50 border border-blue-200 rounded-md px-2 py-1 focus:outline-none focus:ring-2 focus:ring-navy-800" />
-            </td>
-            <td class="py-1.5 px-3 text-right text-slate-700" data-cell="soles">S/ ${fmt(row.cmgSoles, 2)}</td>
-            <td class="py-1.5 px-3 text-right text-slate-600" data-cell="be">S/ ${fmt(m.be_soles_mwh, 2)}</td>
-            <td class="py-1.5 px-3 text-right font-semibold ${row.isProfitable ? 'text-emerald-600' : 'text-red-600'}" data-cell="margin">${fmtSignedUsd(row.marginUsd, 2)}</td>
-            <td class="py-1.5 px-3 text-center" data-cell="badge">
-              <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${row.isProfitable ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
-                ${row.isProfitable ? 'EXPORTAR' : 'NO EXPORTAR'}
-              </span>
-            </td>
-            <td class="py-1.5 px-3 text-right font-bold ${row.isProfitable ? 'text-emerald-600' : 'text-red-600'}" data-cell="pnl">${fmtSignedUsd(row.pnlUsd, 2)}</td>
-          </tr>
-        `).join('');
+      document.getElementById("kpi-glp-max").textContent = `S/ ${glpMaxConIgv.toFixed(4)}`;
 
-        // Escuchar ediciones manuales en la tabla 24h
-        tbody.querySelectorAll('.hour-cmg-input').forEach(inp => {
-          inp.addEventListener('input', (e) => {
-            const idx = parseInt(e.target.dataset.hourIdx, 10);
-            const v = parseFloat(e.target.value);
-            if (!isNaN(v) && v >= 0) {
-              state.hourlyCmgUsd[idx] = v;
-              updateAll(false);
-            }
-          });
-        });
+      // Banner de Señal
+      const banner = document.getElementById("banner-senal");
+      const icono = document.getElementById("icono-senal");
+      const titulo = document.getElementById("titulo-senal");
+      const desc = document.getElementById("desc-senal");
+      const bMargen = document.getElementById("banner-margen-unit");
+      const bRes = document.getElementById("banner-resultado");
+
+      document.getElementById("banner-mwh").textContent = state.mwh;
+      bMargen.textContent = `${signo}US$ ${Math.abs(margenUsd).toFixed(2)} / MWh`;
+      bRes.textContent = `${signo}US$ ${Math.abs(resUsd).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+      if (rentable) {
+        banner.className = "rounded-2xl p-5 border shadow-sm transition-colors bg-emerald-50 border-emerald-200";
+        icono.className = "w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0 bg-emerald-600 text-white font-bold";
+        icono.textContent = "✓";
+        titulo.className = "text-lg sm:text-xl font-extrabold text-emerald-700";
+        titulo.textContent = "EXPORTAR ENERGÍA — ZONA DE GANANCIA";
+        desc.textContent = "El CMg actual supera el punto de equilibrio del GLP; generar para exportar aporta margen positivo.";
+        bMargen.className = "text-lg sm:text-xl font-extrabold text-emerald-700";
+        bRes.className = "text-lg sm:text-xl font-extrabold text-emerald-700";
       } else {
-        // Actualización ligera sin perder el foco del input editado
-        m.hourlyRows.forEach((row, idx) => {
-          const tr = tbody.querySelector(`tr[data-hour-row="${idx}"]`);
-          if (!tr) return;
-          tr.querySelector('[data-cell="soles"]').textContent = `S/ ${fmt(row.cmgSoles, 2)}`;
-          tr.querySelector('[data-cell="be"]').textContent = `S/ ${fmt(m.be_soles_mwh, 2)}`;
-          const marginEl = tr.querySelector('[data-cell="margin"]');
-          marginEl.textContent = fmtSignedUsd(row.marginUsd, 2);
-          marginEl.className = `py-1.5 px-3 text-right font-semibold ${row.isProfitable ? 'text-emerald-600' : 'text-red-600'}`;
-          tr.querySelector('[data-cell="badge"]').innerHTML = `
-            <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${row.isProfitable ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
-              ${row.isProfitable ? 'EXPORTAR' : 'NO EXPORTAR'}
-            </span>`;
-          const pnlEl = tr.querySelector('[data-cell="pnl"]');
-          pnlEl.textContent = fmtSignedUsd(row.pnlUsd, 2);
-          pnlEl.className = `py-1.5 px-3 text-right font-bold ${row.isProfitable ? 'text-emerald-600' : 'text-red-600'}`;
-        });
+        banner.className = "rounded-2xl p-5 border shadow-sm transition-colors bg-rose-50 border-rose-200";
+        icono.className = "w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0 bg-rose-600 text-white font-bold";
+        icono.textContent = "⚠";
+        titulo.className = "text-lg sm:text-xl font-extrabold text-rose-700";
+        titulo.textContent = "NO EXPORTAR ENERGÍA — ZONA DE PÉRDIDA";
+        desc.textContent = "El CMg actual está por debajo del punto de equilibrio del GLP; generar para exportar destruye margen.";
+        bMargen.className = "text-lg sm:text-xl font-extrabold text-rose-700";
+        bRes.className = "text-lg sm:text-xl font-extrabold text-rose-700";
       }
 
-      // Pie de totales 24h
-      const avgSoles = m.avgCmg24Usd * state.tc;
-      const avgMargin = m.avgCmg24Usd - m.be_usd_mwh;
-      document.getElementById('table4Foot').innerHTML = `
-        <tr>
-          <td class="py-2.5 px-3">Promedio / Resumen 24h</td>
-          <td class="py-2.5 px-3 text-right">US$ ${fmt(m.avgCmg24Usd, 2)}</td>
-          <td class="py-2.5 px-3 text-right">S/ ${fmt(avgSoles, 2)}</td>
-          <td class="py-2.5 px-3 text-right">S/ ${fmt(m.be_soles_mwh, 2)}</td>
-          <td class="py-2.5 px-3 text-right">${fmtSignedUsd(avgMargin, 2)}</td>
-          <td class="py-2.5 px-3 text-center">${m.rentableHours} / 24 h</td>
-          <td class="py-2.5 px-3 text-right">${fmtSignedUsd(m.avgPnl24Usd, 2)} / bloque</td>
-        </tr>
-      `;
+      actualizarBotonesHR();
+      actualizarGrafico(kgPorMwh, cmgSoles, rentable);
     }
 
-    // =========================================================================
-    // 6. GRÁFICA 1: MAPA DE EQUILIBRIO CON SECTORES SOMBREADOS (CHART.JS)
-    // =========================================================================
-    function updateBreakevenChart(m) {
-      const xMin = 1.50;
-      const xMax = 5.50;
-      const factorIgv = state.discount_igv ? (1 / 1.18) : 1.0;
+    function actualizarGrafico(kgPorMwh, cmgSoles, rentable) {
+      const xs = [1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.0];
+      const lineaEq = xs.map(x => ({ x, y: (x / IGV) * kgPorMwh }));
+      const maxY = Math.max(800, Math.ceil((cmgSoles + 150) / 100) * 100, Math.ceil((lineaEq[lineaEq.length - 1].y) / 100) * 100);
+      const techo = xs.map(x => ({ x, y: maxY }));
 
-      const eqPoints = [];
-      for (let x = xMin; x <= xMax + 0.001; x += 0.25) {
-        const px = Math.round(x * 100) / 100;
-        const y = px * factorIgv * m.kg_glp_mwh;
-        eqPoints.push({ x: px, y: Math.round(y * 100) / 100 });
-      }
+      const puntoActual = [{ x: state.glp, y: cmgSoles }];
 
-      const maxEqY = eqPoints[eqPoints.length - 1].y;
-      const yMax = Math.max(600, Math.ceil(Math.max(maxEqY, m.cmg_soles_mwh) / 100) * 100 + 100);
-      const isProfit = m.cmg_soles_mwh >= m.be_soles_mwh;
-
-      const dataConfig = {
-        datasets: [
-          {
-            label: 'Zona de Pérdida / No Exportar',
-            data: eqPoints,
-            borderColor: '#1B365D',
-            borderWidth: 2.5,
-            backgroundColor: 'rgba(239, 68, 68, 0.16)',
-            fill: 'origin',
-            pointRadius: 0,
-            tension: 0,
-            order: 4
+      if (!chartEquilibrio) {
+        const ctx = document.getElementById("chart-equilibrio").getContext("2d");
+        chartEquilibrio = new Chart(ctx, {
+          type: "scatter",
+          data: {
+            datasets: [
+              {
+                label: "Zona Ganancia",
+                data: techo,
+                showLine: true,
+                pointRadius: 0,
+                borderWidth: 0,
+                fill: "+1",
+                backgroundColor: "rgba(16, 185, 129, 0.16)"
+              },
+              {
+                label: "Línea de Equilibrio",
+                data: lineaEq,
+                showLine: true,
+                pointRadius: 0,
+                borderColor: "#1e293b",
+                borderWidth: 2.5,
+                fill: "origin",
+                backgroundColor: "rgba(244, 63, 94, 0.16)"
+              },
+              {
+                label: "Posición Actual",
+                data: puntoActual,
+                pointRadius: 8,
+                pointHoverRadius: 10,
+                backgroundColor: rentable ? "#059669" : "#e11d48",
+                borderColor: "#ffffff",
+                borderWidth: 2.5
+              }
+            ]
           },
-          {
-            label: 'Zona de Ganancia / Exportar',
-            data: eqPoints,
-            borderColor: 'transparent',
-            borderWidth: 0,
-            backgroundColor: 'rgba(16, 185, 129, 0.16)',
-            fill: 'end',
-            pointRadius: 0,
-            tension: 0,
-            order: 5
-          },
-          {
-            label: 'CMg Real COES (S//MWh)',
-            data: [{ x: xMin, y: m.cmg_soles_mwh }, { x: xMax, y: m.cmg_soles_mwh }],
-            borderColor: '#2563EB',
-            borderWidth: 2,
-            borderDash: [6, 5],
-            pointRadius: 0,
-            fill: false,
-            order: 3
-          },
-          {
-            label: 'Brecha Actual',
-            data: [
-              { x: state.glp_lista, y: m.be_soles_mwh },
-              { x: state.glp_lista, y: m.cmg_soles_mwh }
-            ],
-            borderColor: isProfit ? '#059669' : '#DC2626',
-            borderWidth: 2,
-            borderDash: [3, 3],
-            pointRadius: 0,
-            fill: false,
-            order: 2
-          },
-          {
-            label: 'Punto de Equilibrio Actual',
-            data: [{ x: state.glp_lista, y: m.be_soles_mwh }],
-            backgroundColor: '#1B365D',
-            borderColor: '#FFFFFF',
-            borderWidth: 2.5,
-            pointRadius: 7,
-            pointHoverRadius: 9,
-            showLine: false,
-            order: 1
-          },
-          {
-            label: 'Posición CMg Real Actual',
-            data: [{ x: state.glp_lista, y: m.cmg_soles_mwh }],
-            backgroundColor: isProfit ? '#10B981' : '#EF4444',
-            borderColor: '#FFFFFF',
-            borderWidth: 2.5,
-            pointRadius: 8,
-            pointHoverRadius: 10,
-            showLine: false,
-            order: 0
-          }
-        ]
-      };
-
-      if (!breakevenChart) {
-        const ctx = document.getElementById('breakevenChart').getContext('2d');
-        breakevenChart = new Chart(ctx, {
-          type: 'line',
-          data: dataConfig,
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            animation: false,
-            interaction: { mode: 'nearest', intersect: false },
             scales: {
               x: {
-                type: 'linear',
-                min: xMin,
-                max: xMax,
-                title: {
-                  display: true,
-                  text: 'Precio Lista GLP Petroperú Talara (S/ / kg con IGV)',
-                  color: '#334155',
-                  font: { size: 12, weight: 'bold' }
-                },
-                ticks: {
-                  stepSize: 0.5,
-                  callback: (v) => `S/ ${v.toFixed(2)}`
-                },
-                grid: { color: 'rgba(148, 163, 184, 0.18)' }
+                type: "linear",
+                min: 1.5,
+                max: 7.0,
+                title: { display: true, text: "Precio Lista GLP Talara (S/ / kg con IGV)", font: { weight: "bold" } },
+                ticks: { callback: v => `S/ ${v.toFixed(2)}` }
               },
               y: {
                 min: 0,
-                max: yMax,
-                title: {
-                  display: true,
-                  text: 'Costo Marginal de Energía (S/ / MWh)',
-                  color: '#334155',
-                  font: { size: 12, weight: 'bold' }
-                },
-                ticks: {
-                  callback: (v) => `S/ ${v}`
-                },
-                grid: { color: 'rgba(148, 163, 184, 0.18)' }
+                max: maxY,
+                title: { display: true, text: "Costo Marginal COES (S/ / MWh)", font: { weight: "bold" } },
+                ticks: { callback: v => `S/ ${v}` }
               }
             },
             plugins: {
-              legend: {
-                position: 'bottom',
-                labels: {
-                  usePointStyle: true,
-                  boxWidth: 10,
-                  font: { size: 11 },
-                  filter: (item) => item.text !== 'Brecha Actual'
-                }
-              },
+              legend: { display: false },
               tooltip: {
-                backgroundColor: '#102340',
-                padding: 10,
                 callbacks: {
-                  title: (items) => `Precio Lista GLP: S/ ${Number(items[0].parsed.x).toFixed(4)} / kg`,
-                  label: (ctx) => {
-                    if (ctx.dataset.label === 'Zona de Ganancia / Exportar' || ctx.dataset.label === 'Brecha Actual') return null;
-                    const pen = ctx.parsed.y;
-                    const usd = pen / state.tc;
-                    return `${ctx.dataset.label}: S/ ${fmt(pen, 2)}/MWh (US$ ${fmt(usd, 2)})`;
-                  }
+                  label: ctx => `GLP: S/ ${ctx.parsed.x.toFixed(4)}/kg · CMg: S/ ${ctx.parsed.y.toFixed(2)}/MWh`
                 }
               }
             }
           }
         });
       } else {
-        breakevenChart.data = dataConfig;
-        breakevenChart.options.scales.y.max = yMax;
-        breakevenChart.update('none');
+        chartEquilibrio.data.datasets[0].data = techo;
+        chartEquilibrio.data.datasets[1].data = lineaEq;
+        chartEquilibrio.data.datasets[2].data = puntoActual;
+        chartEquilibrio.data.datasets[2].backgroundColor = rentable ? "#059669" : "#e11d48";
+        chartEquilibrio.options.scales.y.max = maxY;
+        chartEquilibrio.update("none");
       }
     }
 
-    // =========================================================================
-    // 7. GRÁFICA 2: PROYECCIÓN 24 HORAS COES (YUPANA)
-    // =========================================================================
-    function updateHourlyChart(m) {
-      const labels = m.hourlyRows.map(r => r.label);
-      const valuesSoles = m.hourlyRows.map(r => Math.round(r.cmgSoles * 100) / 100);
-      const barColors = m.hourlyRows.map(r => r.isProfitable ? 'rgba(16, 185, 129, 0.85)' : 'rgba(239, 68, 68, 0.80)');
-      const beLine = Array(24).fill(Math.round(m.be_soles_mwh * 100) / 100);
-      const maxVal = Math.max(...valuesSoles, m.be_soles_mwh);
-      const yMax = Math.ceil(maxVal / 50) * 50 + 50;
-
-      const dataConfig = {
-        labels,
-        datasets: [
-          {
-            type: 'bar',
-            label: 'CMg Proyectado COES (S//MWh)',
-            data: valuesSoles,
-            backgroundColor: barColors,
-            borderRadius: 5,
-            order: 2
-          },
-          {
-            type: 'line',
-            label: 'Punto de Equilibrio GLP (S//MWh)',
-            data: beLine,
-            borderColor: '#1B365D',
-            borderWidth: 2.5,
-            borderDash: [6, 5],
-            pointRadius: 0,
-            fill: false,
-            order: 1
-          }
-        ]
-      };
-
-      if (!hourlyChart) {
-        const ctx = document.getElementById('hourlyChart').getContext('2d');
-        hourlyChart = new Chart(ctx, {
-          data: dataConfig,
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            animation: false,
-            scales: {
-              x: {
-                grid: { display: false },
-                ticks: { font: { size: 10 }, maxRotation: 45, minRotation: 0 }
-              },
-              y: {
-                min: 0,
-                max: yMax,
-                title: {
-                  display: true,
-                  text: 'S/ / MWh',
-                  color: '#334155',
-                  font: { size: 12, weight: 'bold' }
-                },
-                ticks: { callback: (v) => `S/ ${v}` },
-                grid: { color: 'rgba(148, 163, 184, 0.18)' }
-              }
-            },
-            plugins: {
-              legend: {
-                position: 'bottom',
-                labels: { usePointStyle: true, font: { size: 11 } }
-              },
-              tooltip: {
-                backgroundColor: '#102340',
-                padding: 10,
-                callbacks: {
-                  label: (ctx) => {
-                    const pen = ctx.parsed.y;
-                    const usd = pen / state.tc;
-                    return `${ctx.dataset.label}: S/ ${fmt(pen, 2)}/MWh (US$ ${fmt(usd, 2)})`;
-                  }
-                }
-              }
-            }
-          }
-        });
-      } else {
-        hourlyChart.data = dataConfig;
-        hourlyChart.options.scales.y.max = yMax;
-        hourlyChart.update('none');
-      }
+    function sincronizarInputs() {
+      els.glp.value = state.glp; els.rngGlp.value = state.glp;
+      els.tc.value = state.tc; els.rngTc.value = state.tc;
+      els.api.value = state.api; els.rngApi.value = state.api;
+      els.hr.value = state.hr; els.rngHr.value = state.hr;
+      els.cmg.value = state.cmg; els.rngCmg.value = state.cmg;
+      els.mwh.value = state.mwh; els.rngMwh.value = state.mwh;
     }
 
-    // =========================================================================
-    // 8. SINCRONIZACIÓN DE CONTROLES (INPUTS <-> SLIDERS)
-    // =========================================================================
-    function bindControlPair(inputId, sliderId, stateKey, clampMin, clampMax) {
-      const inp = document.getElementById(inputId);
-      const sld = document.getElementById(sliderId);
-
-      inp.addEventListener('input', () => {
-        let val = parseFloat(inp.value);
-        if (isNaN(val)) return;
-        if (val < clampMin) val = clampMin;
-        if (val > clampMax) val = clampMax;
-        state[stateKey] = val;
-        sld.value = val;
-        updateAll(false);
+    function enlazarPar(inputEl, rangeEl, key) {
+      inputEl.addEventListener("input", () => {
+        const v = parseFloat(inputEl.value);
+        if (!isNaN(v)) { state[key] = v; rangeEl.value = v; recalcular(); }
       });
-
-      inp.addEventListener('change', () => {
-        let val = parseFloat(inp.value);
-        if (isNaN(val) || val < clampMin) val = clampMin;
-        if (val > clampMax) val = clampMax;
-        state[stateKey] = val;
-        inp.value = val;
-        sld.value = val;
-        updateAll(false);
-      });
-
-      sld.addEventListener('input', () => {
-        const val = parseFloat(sld.value);
-        state[stateKey] = val;
-        inp.value = val;
-        updateAll(false);
+      rangeEl.addEventListener("input", () => {
+        const v = parseFloat(rangeEl.value);
+        state[key] = v; inputEl.value = v; recalcular();
       });
     }
 
-    function syncInputsFromState() {
-      document.getElementById('inputGlp').value = state.glp_lista;
-      document.getElementById('sliderGlp').value = state.glp_lista;
-      document.getElementById('toggleIgv').checked = state.discount_igv;
-      document.getElementById('inputTc').value = state.tc;
-      document.getElementById('sliderTc').value = state.tc;
-      document.getElementById('inputApi').value = state.api;
-      document.getElementById('sliderApi').value = state.api;
-      document.getElementById('inputHr').value = state.heat_rate;
-      document.getElementById('sliderHr').value = state.heat_rate;
-      document.getElementById('inputCmg').value = state.cmg_usd;
-      document.getElementById('sliderCmg').value = state.cmg_usd;
-      document.getElementById('inputMwh').value = state.mwh_export;
-      document.getElementById('sliderMwh').value = state.mwh_export;
-    }
+    enlazarPar(els.glp, els.rngGlp, "glp");
+    enlazarPar(els.tc, els.rngTc, "tc");
+    enlazarPar(els.api, els.rngApi, "api");
+    enlazarPar(els.hr, els.rngHr, "hr");
+    enlazarPar(els.cmg, els.rngCmg, "cmg");
+    enlazarPar(els.mwh, els.rngMwh, "mwh");
 
-    // =========================================================================
-    // 9. IMPORTADOR YUPANA (CSV Y PEGADO 24/48 BLOQUES)
-    // =========================================================================
-    function applyRawNumbersTo24h(nums, unit = 'USD') {
-      if (nums.length < 24) {
-        showToast(`Se encontraron solo ${nums.length} valores. Se necesitan al menos 24 o 48 bloques.`, 'error');
-        return;
-      }
-      let arr24 = [];
-      if (nums.length >= 48) {
-        for (let i = 0; i < 24; i++) {
-          arr24.push((nums[2 * i] + nums[2 * i + 1]) / 2.0);
-        }
-      } else {
-        arr24 = nums.slice(0, 24);
-      }
-
-      if (unit === 'PEN') {
-        arr24 = arr24.map(v => v / state.tc);
-      }
-
-      state.hourlyCmgUsd = arr24.map(v => Math.round(v * 100) / 100);
-      updateAll(true);
-      showToast(`Perfil 24h actualizado (${nums.length >= 48 ? '48 bloques promediados a 24h' : '24 horas'}).`, 'success');
-    }
-
-    function parseYupanaCsvText(text, targetBarra) {
-      const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
-      const matchLine = lines.find(line => line.toUpperCase().includes(targetBarra.toUpperCase()));
-      if (!matchLine) {
-        showToast(`No se encontró la barra "${targetBarra}" en el archivo CSV.`, 'error');
-        return;
-      }
-      const sep = matchLine.includes(';') ? ';' : (matchLine.includes('\t') ? '\t' : ',');
-      const cols = matchLine.split(sep).slice(1);
-      const nums = cols.map(c => parseFloat(c.replace(/"/g, '').trim())).filter(n => !isNaN(n));
-      applyRawNumbersTo24h(nums, 'USD');
-    }
-
-    // =========================================================================
-    // 10. TIPO DE CAMBIO EN VIVO + ENLACE COMPARTIBLE (URL PARAMS)
-    // =========================================================================
-    async function fetchLiveExchangeRate() {
-      const btnText = document.getElementById('btnSyncFxText');
-      const badge = document.getElementById('fxSyncBadge');
-      btnText.textContent = 'Sincronizando...';
-
-      try {
-        const resp = await fetch('https://open.er-api.com/v6/latest/USD', { cache: 'no-store' });
-        if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        const data = await resp.json();
-        const penRate = data && data.rates && data.rates.PEN ? parseFloat(data.rates.PEN) : null;
-        if (!penRate || isNaN(penRate)) throw new Error('Tasa PEN no disponible');
-
-        const rounded = Math.round(penRate * 1000) / 1000;
-        state.tc = Math.min(4.2, Math.max(3.0, rounded));
-        syncInputsFromState();
-        updateAll(false);
-
-        const hora = new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> TC Mercado en vivo: S/ ${fmt(state.tc, 3)} (${hora})`;
-        showToast(`Tipo de cambio actualizado en vivo: S/ ${fmt(state.tc, 3)} / US$`, 'success');
-      } catch (err) {
-        state.tc = DEFAULTS.tc;
-        syncInputsFromState();
-        updateAll(false);
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span> TC Oficial SUNAT (respaldo): S/ ${fmt(state.tc, 3)}`;
-        showToast('Sin acceso a API externa; se mantiene el TC oficial SUNAT de S/ 3.496.', 'info');
-      } finally {
-        btnText.textContent = 'Actualizar Tipo de Cambio';
-      }
-    }
-
-    function loadParamsFromUrl() {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const getNum = (key, min, max, fallback) => {
-          if (!params.has(key)) return fallback;
-          const v = parseFloat(params.get(key));
-          if (isNaN(v)) return fallback;
-          return Math.min(max, Math.max(min, v));
-        };
-        state.glp_lista = getNum('glp', 1.5, 5.5, DEFAULTS.glp_lista);
-        state.tc = getNum('tc', 3.0, 4.2, DEFAULTS.tc);
-        state.api = getNum('api', 105, 150, DEFAULTS.api);
-        state.heat_rate = getNum('hr', 4.5, 12.0, DEFAULTS.heat_rate);
-        state.cmg_usd = getNum('cmg', 10, 300, DEFAULTS.cmg_usd);
-        state.mwh_export = Math.round(getNum('mwh', 0, 50, DEFAULTS.mwh_export));
-        if (params.has('igv')) {
-          state.discount_igv = params.get('igv') !== '0';
-        }
-        state.hourlyCmgUsd = Array.from({ length: 24 }, () => state.cmg_usd);
-      } catch (e) {
-        // Ignorar errores de parsing de URL
-      }
-    }
-
-    function copyShareableLink() {
-      const params = new URLSearchParams({
-        glp: state.glp_lista.toFixed(4),
-        tc: state.tc.toFixed(3),
-        api: state.api.toFixed(1),
-        hr: state.heat_rate.toFixed(1),
-        cmg: state.cmg_usd.toFixed(2),
-        mwh: String(state.mwh_export),
-        igv: state.discount_igv ? '1' : '0'
+    document.querySelectorAll(".btn-hr").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.hr = parseFloat(btn.dataset.hr);
+        sincronizarInputs();
+        recalcular();
       });
-
-      const baseUrl = window.location.href.split('?')[0];
-      const shareUrl = `${baseUrl}?${params.toString()}`;
-
-      try {
-        window.history.replaceState({}, '', `?${params.toString()}`);
-      } catch (e) {
-        // En entornos sandbox puede estar restringido history.replaceState
-      }
-
-      // Copiar usando textarea temporal + execCommand('copy') para máxima compatibilidad en iFrames
-      const ta = document.createElement('textarea');
-      ta.value = shareUrl;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      let ok = false;
-      try {
-        ok = document.execCommand('copy');
-      } catch (e) {
-        ok = false;
-      }
-      document.body.removeChild(ta);
-
-      if (ok) {
-        showToast('Enlace con parámetros copiado al portapapeles.', 'success');
-      } else {
-        showToast('Parámetros listos en la barra de dirección.', 'info');
-      }
-    }
-
-    // =========================================================================
-    // 11. INICIALIZACIÓN AL CARGAR LA PÁGINA
-    // =========================================================================
-    window.addEventListener('DOMContentLoaded', () => {
-      // Fecha visible en encabezado
-      const todayStr = new Date().toLocaleDateString('es-PE', {
-        day: '2-digit', month: '2-digit', year: 'numeric'
-      });
-      document.getElementById('headerDateBadge').textContent = `Actualizado: ${todayStr}`;
-
-      // Leer parámetros de URL si se abrió un enlace compartido
-      loadParamsFromUrl();
-      syncInputsFromState();
-
-      // Vincular controles numéricos y sliders
-      bindControlPair('inputGlp', 'sliderGlp', 'glp_lista', 1.50, 5.50);
-      bindControlPair('inputTc', 'sliderTc', 'tc', 3.000, 4.200);
-      bindControlPair('inputApi', 'sliderApi', 'api', 105.0, 150.0);
-      bindControlPair('inputHr', 'sliderHr', 'heat_rate', 4.5, 12.0);
-      bindControlPair('inputCmg', 'sliderCmg', 'cmg_usd', 10, 300);
-      bindControlPair('inputMwh', 'sliderMwh', 'mwh_export', 0, 50);
-
-      // Toggle IGV
-      document.getElementById('toggleIgv').addEventListener('change', (e) => {
-        state.discount_igv = e.target.checked;
-        updateAll(false);
-      });
-
-      // Botones rápidos de Heat Rate
-      document.querySelectorAll('.hr-preset').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.heat_rate = parseFloat(btn.dataset.hr);
-          syncInputsFromState();
-          updateAll(false);
-        });
-      });
-
-      // Restablecer valores por defecto
-      document.getElementById('btnResetDefaults').addEventListener('click', () => {
-        Object.assign(state, DEFAULTS);
-        state.hourlyCmgUsd = Array.from({ length: 24 }, () => DEFAULTS.cmg_usd);
-        syncInputsFromState();
-        updateAll(true);
-        showToast('Parámetros restablecidos a la lista COMB-84-2026 y TC SUNAT.', 'info');
-      });
-
-      // Botones del encabezado
-      document.getElementById('btnSyncFx').addEventListener('click', fetchLiveExchangeRate);
-      document.getElementById('btnRestoreSunat').addEventListener('click', () => {
-        state.tc = DEFAULTS.tc;
-        syncInputsFromState();
-        updateAll(false);
-        document.getElementById('fxSyncBadge').innerHTML =
-          `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> TC SUNAT Base: S/ ${fmt(state.tc, 3)}`;
-        showToast('Tipo de cambio restaurado al oficial SUNAT (S/ 3.496).', 'info');
-      });
-      document.getElementById('btnCopyLink').addEventListener('click', copyShareableLink);
-
-      // Importador YUPANA 24h
-      document.getElementById('btnToggleImporter').addEventListener('click', () => {
-        document.getElementById('importerPanel').classList.toggle('hidden');
-      });
-
-      document.getElementById('fileYupana').addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const barra = document.getElementById('selectBarra').value;
-        const reader = new FileReader();
-        reader.onload = (ev) => parseYupanaCsvText(ev.target.result, barra);
-        reader.readAsText(file);
-        e.target.value = '';
-      });
-
-      document.getElementById('btnApplyPaste').addEventListener('click', () => {
-        const raw = document.getElementById('pasteYupana').value.trim();
-        if (!raw) {
-          showToast('Pega primero los 24 o 48 valores del archivo CMgBarra.csv.', 'info');
-          return;
-        }
-        const unit = document.getElementById('pasteUnit').value;
-        const tokens = raw.split(/[\s,;|\t]+/).map(t => parseFloat(t)).filter(n => !isNaN(n));
-        applyRawNumbersTo24h(tokens, unit);
-      });
-
-      document.getElementById('btnSyncAvgToCmg').addEventListener('click', () => {
-        const avg = state.hourlyCmgUsd.reduce((a, b) => a + b, 0) / 24.0;
-        state.cmg_usd = Math.min(300, Math.max(10, Math.round(avg * 100) / 100));
-        syncInputsFromState();
-        updateAll(false);
-        showToast(`CMg Real actualizado al promedio 24h: US$ ${fmt(state.cmg_usd, 2)}/MWh.`, 'success');
-      });
-
-      document.getElementById('btnFillFlat24h').addEventListener('click', () => {
-        state.hourlyCmgUsd = Array.from({ length: 24 }, () => state.cmg_usd);
-        updateAll(true);
-        showToast(`Las 24 horas se igualaron al CMg Real (US$ ${fmt(state.cmg_usd, 2)}/MWh).`, 'info');
-      });
-
-      // Render inicial completo
-      updateAll(true);
-// Carga automática desde datos.json (generado por GitHub Actions)
-  (async function cargarDatosDesdeGitHub() {
-    try {
-      const resp = await fetch('./datos.json?t=' + Date.now());
-      if (!resp.ok) return;
-      const d = await resp.json();
-      const params = new URLSearchParams(window.location.search);
-
-      if (!params.has('glp') && d.glp_lista_soles_kg) {
-        const kGlp = Object.keys(state).find(k => k.toLowerCase().includes('glp') && !k.toLowerCase().includes('api'));
-        if (kGlp) state[kGlp] = Number(d.glp_lista_soles_kg);
-      }
-      if (!params.has('tc') && d.tc_sunat_venta) {
-        const kTc = Object.keys(state).find(k => k.toLowerCase() === 'tc' || k.toLowerCase().startsWith('tc_') || k.toLowerCase().includes('sunat'));
-        if (kTc) state[kTc] = Number(d.tc_sunat_venta);
-      }
-      if (!params.has('cmg') && d.cmg_real_usd_mwh) {
-        state.cmg_usd = Number(d.cmg_real_usd_mwh);
-      }
-      if (Array.isArray(d.cmg_24h_usd) && d.cmg_24h_usd.length === 24) {
-        state.hourlyCmgUsd = d.cmg_24h_usd.map(Number);
-      }
-
-      syncInputsFromState();
-      updateAll(true);
-      if (typeof showToast === 'function' && d.actualizado_peru) {
-        showToast('Datos sincronizados: ' + d.actualizado_peru);
-      }
-    } catch (err) {
-      console.warn('Usando valores locales por defecto:', err);
-    }
-  })();
     });
+
+    document.getElementById("btn-restablecer").addEventListener("click", () => {
+      Object.assign(state, defaults);
+      sincronizarInputs();
+      recalcular();
+    });
+
+    document.getElementById("btn-restablecer-tc").addEventListener("click", () => {
+      state.tc = defaults.tc;
+      sincronizarInputs();
+      recalcular();
+    });
+
+    document.getElementById("btn-actualizar-tc").addEventListener("click", async () => {
+      const btn = document.getElementById("btn-actualizar-tc");
+      btn.disabled = true;
+      btn.textContent = "Consultando...";
+      try {
+        const r = await fetch("https://open.er-api.com/v6/latest/USD");
+        const data = await r.json();
+        const pen = data?.rates?.PEN;
+        if (pen && pen > 2.5 && pen < 5.5) {
+          state.tc = parseFloat(pen.toFixed(3));
+          sincronizarInputs();
+          recalcular();
+        }
+      } catch (e) {
+        alert("No se pudo consultar el tipo de cambio en vivo.");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = "<span>🔄</span> Actualizar Tipo de Cambio";
+      }
+    });
+
+    document.getElementById("btn-copiar-enlace").addEventListener("click", async () => {
+      const url = new URL(window.location.href.split("?")[0]);
+      url.searchParams.set("glp", state.glp);
+      url.searchParams.set("tc", state.tc);
+      url.searchParams.set("api", state.api);
+      url.searchParams.set("hr", state.hr);
+      url.searchParams.set("cmg", state.cmg);
+      url.searchParams.set("mwh", state.mwh);
+      await navigator.clipboard.writeText(url.toString());
+      const btn = document.getElementById("btn-copiar-enlace");
+      const orig = btn.innerHTML;
+      btn.innerHTML = "<span>✅</span> ¡Enlace copiado!";
+      setTimeout(() => (btn.innerHTML = orig), 2000);
+    });
+
+    async function iniciar() {
+      try {
+        const res = await fetch(`datos.json?t=${Date.now()}`);
+        if (res.ok) {
+          const d = await res.json();
+          if (d.glp_lista_soles_kg) defaults.glp = d.glp_lista_soles_kg;
+          if (d.tc_sunat_venta) defaults.tc = d.tc_sunat_venta;
+          if (d.cmg_real_usd_mwh) defaults.cmg = d.cmg_real_usd_mwh;
+          if (d.barra) defaults.barra = d.barra;
+          if (d.actualizado_peru) defaults.actualizado = d.actualizado_peru;
+        }
+      } catch (e) {}
+
+      Object.assign(state, defaults);
+
+      // Si vienen parámetros en la URL, tienen prioridad
+      const params = new URLSearchParams(window.location.search);
+      ["glp", "tc", "api", "hr", "cmg", "mwh"].forEach(k => {
+        if (params.has(k)) {
+          const v = parseFloat(params.get(k));
+          if (!isNaN(v)) state[k] = v;
+        }
+      });
+
+      document.getElementById("badge-actualizado").textContent = `Actualizado: ${defaults.actualizado}`;
+      document.getElementById("badge-tc").textContent = `TC Base: S/ ${defaults.tc.toFixed(3)}`;
+      document.getElementById("lbl-tc-base").textContent = defaults.tc.toFixed(3);
+      document.getElementById("lbl-barra").textContent = defaults.barra;
+
+      sincronizarInputs();
+      recalcular();
+    }
+
+    iniciar();
   </script>
 </body>
 </html>
